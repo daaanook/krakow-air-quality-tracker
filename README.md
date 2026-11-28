@@ -38,6 +38,19 @@ The API is free for non-commercial use; this is a portfolio project.
 
 ![PM2.5 by month](images/pm25_by_month.png)
 
+**Days above the WHO guideline and EU limits** (93 complete days, daily means):
+
+| Pollutant | Threshold, μg/m³ | Days above | Share |
+|---|---|---|---|
+| PM2.5 | 15 (WHO 2021) | 57 of 93 | 61 % |
+| PM2.5 | 25 (EU, from 2030) | 27 of 93 | 29 % |
+| PM10 | 45 (WHO 2021, EU from 2030) | 18 of 93 | 19 % |
+| PM10 | 50 (EU today) | 13 of 93 | 14 % |
+
+- This compares model values with thresholds. It is not a legal assessment: the EU limits allow a number of exceedance days per year (35 today, 18 from 2030 for PM10; 18 for PM2.5 from 2030) and are checked at monitoring stations.
+
+![Share of days above the thresholds](images/days_above_limits.png)
+
 ## Sources of the thresholds
 
 Thresholds are for 24-hour means in μg/m³. Checked on 25 November 2026.
