@@ -51,6 +51,20 @@ The API is free for non-commercial use; this is a portfolio project.
 
 ![Share of days above the thresholds](images/days_above_limits.png)
 
+**PM2.5 and wind** (72 complete days from 10 September, when the weather data starts; daily means):
+
+| Wind | Mean PM2.5, μg/m³ | Median | Days |
+|---|---|---|---|
+| calm (< 5 km/h) | 42.4 | 37.6 | 11 |
+| light (5-10 km/h) | 27.0 | 22.7 | 46 |
+| windy (> 10 km/h) | 13.4 | 11.4 | 15 |
+
+- The calmer the day, the higher the PM2.5: on calm days the mean is about three times the mean on windy days.
+- The calm and windy groups are small (11 and 15 days), so the exact numbers should not be over-interpreted.
+- This is an association, not proof of a cause, and it covers only autumn.
+
+![PM2.5 and weather](images/pm25_vs_weather.png)
+
 ## Sources of the thresholds
 
 Thresholds are for 24-hour means in μg/m³. Checked on 25 November 2026.
