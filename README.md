@@ -31,6 +31,13 @@ The API is free for non-commercial use; this is a portfolio project.
 
 ![PM2.5 by hour of the day](images/pm25_by_hour.png)
 
+**PM2.5 by month** (mean of daily means, complete days only):
+
+- September 13.3, October 27.8, November 36.1 μg/m³: the level rose almost threefold from September to November.
+- August (9.0, only 11 of 31 days) and November (21 of 30 days) are partial months, so the September-October comparison is the most reliable.
+
+![PM2.5 by month](images/pm25_by_month.png)
+
 ## Sources of the thresholds
 
 Thresholds are for 24-hour means in μg/m³. Checked on 25 November 2026.
