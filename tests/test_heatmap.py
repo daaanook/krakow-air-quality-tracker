@@ -42,3 +42,11 @@ def test_plot_heatmap_writes_image(tmp_path):
     df = heatmap.fetch_hour_month(make_db(), now=datetime(2026, 11, 5))
     path = heatmap.plot_heatmap(heatmap.to_pivot(df), {"2026-10": 2, "2026-11": 1}, tmp_path / "x.png")
     assert path.exists() and path.stat().st_size > 1000
+
+
+def test_markdown_table_has_a_row_per_hour_and_dashes_for_missing_values():
+    df = heatmap.fetch_hour_month(make_db(), now=datetime(2026, 11, 5))
+    text = heatmap.to_markdown(heatmap.to_pivot(df), {"2026-10": 2, "2026-11": 1})
+    assert "| 03:00 | - | - |" in text
+    assert "| 21:00 | - | 60.0 |" in text
+    assert text.count("\n| ") == 25           # header + 24 hours
