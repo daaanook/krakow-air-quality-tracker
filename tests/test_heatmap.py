@@ -36,3 +36,9 @@ def test_pivot_has_all_24_hours_and_months_as_columns():
     assert list(pivot.columns) == ["2026-10", "2026-11"]
     assert pivot.loc[21, "2026-11"] == 60.0
     assert pivot.loc[3].isna().all()         # no data for 03:00: stays empty, not zero
+
+
+def test_plot_heatmap_writes_image(tmp_path):
+    df = heatmap.fetch_hour_month(make_db(), now=datetime(2026, 11, 5))
+    path = heatmap.plot_heatmap(heatmap.to_pivot(df), {"2026-10": 2, "2026-11": 1}, tmp_path / "x.png")
+    assert path.exists() and path.stat().st_size > 1000
