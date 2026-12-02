@@ -13,8 +13,11 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import pandas as pd  # noqa: E402
 
+from load import DB_PATH  # noqa: E402
+
 SQL_FILE = Path(__file__).resolve().parent.parent / "sql" / "hour_month.sql"
 IMAGE_PATH = Path("images/heatmap_hour_month.png")
+REPORT_PATH = Path("reports/hour_month.md")
 
 
 def fetch_hour_month(conn, now=None):
@@ -57,3 +60,36 @@ def plot_heatmap(pivot, days_per_month, path=IMAGE_PATH):
     fig.savefig(path, dpi=150)
     plt.close(fig)
     return path
+
+
+def to_markdown(pivot, days_per_month):
+    """The same numbers as a markdown table (for the repository, next to the picture)."""
+    header = "| Hour | " + " | ".join(f"{m} ({days_per_month.get(m, 0)} days)" for m in pivot.columns) + " |"
+    lines = ["# PM2.5 by hour of the day and month (mean, μg/m³)", "", header,
+             "|---|" + "---|" * len(pivot.columns)]
+    for hour, row in pivot.iterrows():
+        cells = ["-" if pd.isna(v) else f"{v:.1f}" for v in row]
+        lines.append(f"| {hour:02d}:00 | " + " | ".join(cells) + " |")
+    lines += ["", "August and November are partial months, so compare September and October first.", ""]
+    return "\n".join(lines)
+
+
+def main():
+    conn = sqlite3.connect(DB_PATH)
+    df = fetch_hour_month(conn)
+    conn.close()
+    if df.empty:
+        print("No PM2.5 data. Run  python3 src/update.py  first.")
+        return
+    pivot = to_pivot(df)
+    days_per_month = df.groupby("month")["days"].max().to_dict()
+    report = to_markdown(pivot, days_per_month)
+    REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    REPORT_PATH.write_text(report, encoding="utf-8")
+    plot_heatmap(pivot, days_per_month)
+    print(report)
+    print(f"Saved to {REPORT_PATH} and {IMAGE_PATH}")
+
+
+if __name__ == "__main__":
+    main()
