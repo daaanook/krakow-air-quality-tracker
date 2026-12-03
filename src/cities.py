@@ -6,11 +6,13 @@ Krakow included, so the cities can be compared with one simple SQL query.
 Run from the project folder (with the virtual environment on):
     python3 src/cities.py --past-days 92
 """
+import argparse
 import logging
 from datetime import datetime
 
 from extract import POLLUTANTS, URL
 from http_utils import get_json
+from load import DB_PATH, connect
 from transform import transform
 
 log = logging.getLogger(__name__)
@@ -73,3 +75,34 @@ def load_city(conn, city, payload):
         )
     after = conn.execute("SELECT COUNT(*) FROM city_air_quality").fetchone()[0]
     return after - before
+
+
+def summary(conn):
+    """Rows, first and last hour for every city and pollutant."""
+    return conn.execute(
+        "SELECT city, pollutant, COUNT(*), MIN(time), MAX(time) FROM city_air_quality "
+        "GROUP BY city, pollutant ORDER BY city, pollutant"
+    ).fetchall()
+
+
+def main(argv=None):
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    parser = argparse.ArgumentParser(description="Download air quality data for all cities")
+    parser.add_argument("--past-days", type=int, default=7)
+    args = parser.parse_args(argv)
+
+    conn = connect(DB_PATH)
+    try:
+        for city in CITIES:
+            payload = fetch_city(city, args.past_days)
+            new_rows = load_city(conn, city, payload)
+            log.info("%s: %d new row(s)", city, new_rows)
+        print("What the table city_air_quality holds (city, pollutant, rows, first hour, last hour):")
+        for row in summary(conn):
+            print("  ", row)
+    finally:
+        conn.close()
+
+
+if __name__ == "__main__":
+    main()
