@@ -59,3 +59,14 @@ def test_the_same_hour_can_exist_for_two_cities():
 def test_empty_payload_loads_nothing():
     conn = load.connect(":memory:")
     assert cities.load_city(conn, "warsaw", {}) == 0
+
+
+def test_main_loads_every_city_and_is_repeatable(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(cities, "DB_PATH", tmp_path / "test.db")
+    monkeypatch.setattr(cities, "fetch_city", lambda city, past_days: PAYLOAD)
+    cities.main(["--past-days", "2"])
+    cities.main(["--past-days", "2"])
+    out = capsys.readouterr().out
+    assert "krakow" in out and "warsaw" in out
+    conn = cities.connect(tmp_path / "test.db")
+    assert conn.execute("SELECT COUNT(*) FROM city_air_quality").fetchone()[0] == 6   # 3 rows x 2 cities, no duplicates
