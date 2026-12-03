@@ -37,7 +37,7 @@ Rule: a commit is made only when something real changed (code, analysis, text, t
 | 16 | Ten worst days and the weather on those days | `Add worst days analysis` |
 | 17 | Heating season vs the rest of the year, with a permutation test (as in the support tickets project) | `Add heating season comparison` |
 | 18 | Heatmap: hour of day vs month | `Add hour-month heatmap` |
-| 19 | Add a second city for comparison (for example Warsaw) | `Add second city` |
+| 19 ✅ | Add a second city for comparison (for example Warsaw) | `Add second city` |
 | 20 | Comparison chart and findings for the two cities | `Add city comparison` |
 | 21 | Refactor the code, more tests, update the README, journal entry for week 3 | `Refactor and update docs` |
 
