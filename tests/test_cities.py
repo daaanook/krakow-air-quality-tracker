@@ -9,6 +9,7 @@ import requests
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 import cities  # noqa: E402
+import load  # noqa: E402
 
 PAYLOAD = {
     "hourly_units": {"time": "iso8601", "pm10": "μg/m³", "pm2_5": "μg/m³"},
@@ -34,3 +35,27 @@ def test_fetch_city_sends_the_request_for_that_city():
     with mock.patch.object(requests, "get", return_value=fake) as get:
         assert cities.fetch_city("warsaw", past_days=2) == PAYLOAD
     assert get.call_args.kwargs["params"]["latitude"] == 52.2297
+
+
+def test_load_city_skips_missing_values_and_counts_new_rows():
+    conn = load.connect(":memory:")
+    assert cities.load_city(conn, "warsaw", PAYLOAD) == 3        # 4 values, one is missing
+
+
+def test_loading_twice_creates_no_duplicates():
+    conn = load.connect(":memory:")
+    cities.load_city(conn, "warsaw", PAYLOAD)
+    assert cities.load_city(conn, "warsaw", PAYLOAD) == 0
+
+
+def test_the_same_hour_can_exist_for_two_cities():
+    conn = load.connect(":memory:")
+    cities.load_city(conn, "krakow", PAYLOAD)
+    assert cities.load_city(conn, "warsaw", PAYLOAD) == 3
+    count = conn.execute("SELECT COUNT(DISTINCT city) FROM city_air_quality").fetchone()[0]
+    assert count == 2
+
+
+def test_empty_payload_loads_nothing():
+    conn = load.connect(":memory:")
+    assert cities.load_city(conn, "warsaw", {}) == 0
