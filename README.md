@@ -111,5 +111,10 @@ SQLite file `data/air_quality.db` (not stored in the repository, created on the 
 
 Loading the same hour twice replaces the row, so repeated runs never create duplicates.
 
+`python3 src/cities.py --past-days 92` loads Krakow and Warsaw into a third table, `city_air_quality`
+(city, time, pollutant, value, unit, loaded_at; primary key city + time + pollutant), so the two cities can
+be compared with one SQL query. The existing `air_quality` table is not changed. The Warsaw data comes from
+the same Open-Meteo / CAMS model as the Krakow data (model output at the city centre, not station measurements).
+
 `python3 src/backfill.py` loads the maximum history (92 past days). In my run, air quality starts on
 21 August 2026 and weather on 10 September 2026, so the two tables overlap only from 10 September.
