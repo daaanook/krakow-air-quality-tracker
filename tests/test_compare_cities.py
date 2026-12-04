@@ -1,0 +1,47 @@
+"""Tests for src/compare_cities.py. Run from the project folder:  python3 -m pytest"""
+import sys
+from pathlib import Path
+
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+
+import compare_cities as cc  # noqa: E402
+import load  # noqa: E402
+
+
+def make_db(rows):
+    """In-memory database. rows = (city, day, value, number_of_hours_written)."""
+    conn = load.connect(":memory:")
+    conn.execute(cc_schema())
+    for city, day, value, hours in rows:
+        for h in range(hours):
+            conn.execute(
+                "INSERT INTO city_air_quality VALUES (?, ?, 'pm2_5', ?, 'x', 'now')",
+                (city, f"{day} {h:02d}:00:00", value),
+            )
+    conn.commit()
+    return conn
+
+
+def cc_schema():
+    import cities
+    return cities.SCHEMA
+
+
+
+def test_only_complete_days_are_used():
+    conn = make_db([("krakow", "2026-11-01", 20.0, 24), ("krakow", "2026-11-02", 99.0, 23)])
+    daily = cc.fetch_daily(conn)
+    assert list(daily["day"].dt.strftime("%Y-%m-%d")) == ["2026-11-01"]
+    assert daily["avg_value"].iloc[0] == 20.0
+
+
+def test_pair_days_keeps_days_complete_in_both_cities():
+    conn = make_db([
+        ("krakow", "2026-11-01", 30.0, 24), ("warsaw", "2026-11-01", 20.0, 24),
+        ("krakow", "2026-11-02", 40.0, 24), ("warsaw", "2026-11-02", 25.0, 10),   # Warsaw incomplete
+    ])
+    paired = cc.pair_days(cc.fetch_daily(conn), "pm2_5")
+    assert len(paired) == 1
+    assert paired.iloc[0]["krakow"] == 30.0 and paired.iloc[0]["warsaw"] == 20.0
