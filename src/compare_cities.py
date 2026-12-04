@@ -82,3 +82,57 @@ def plot_comparison(paired, path=IMAGE_PATH, city_a="krakow", city_b="warsaw"):
     fig.tight_layout(rect=(0, 0.03, 1, 1))
     fig.savefig(path, dpi=150)
     plt.close(fig)
+
+
+def to_markdown(stats, month_table, pollutant_name="PM2.5"):
+    """Short report text. Differences are written as numbers; the reading of them is left to the README."""
+    lines = [
+        f"# Krakow and Warsaw: daily mean {pollutant_name}",
+        "",
+        f"Days complete in both cities: {stats['days']} ({stats['first_day']} to {stats['last_day']}).",
+        "",
+        "| | Krakow | Warsaw |",
+        "|---|---|---|",
+        f"| Mean of daily means, μg/m³ | {stats['mean_a']} | {stats['mean_b']} |",
+        f"| Days above the WHO guideline (15 μg/m³) | {stats['above_a']} | {stats['above_b']} |",
+        "",
+        f"- Warsaw minus Krakow, mean difference per day: {stats['mean_diff']} μg/m³",
+        f"- Days when Warsaw was higher than Krakow: {stats['share_b_higher']} %",
+        f"- Correlation of the two daily series: {stats['correlation']}",
+        "",
+        "| Month | Krakow | Warsaw | Days |",
+        "|---|---|---|---|",
+    ]
+    for month, row in month_table.iterrows():
+        lines.append(f"| {month} | {row['krakow']} | {row['warsaw']} | {int(row['days'])} |")
+    lines += [
+        "",
+        "Limits of this comparison: the values are model output for one point in each city centre, not station",
+        "measurements; the first and last months are partial; neighbouring days are not independent, so a",
+        "difference of a few μg/m³ over about three months should not be over-interpreted.",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def main():
+    conn = sqlite3.connect(DB_PATH)
+    try:
+        daily = fetch_daily(conn)
+    finally:
+        conn.close()
+    paired = pair_days(daily, "pm2_5")
+    if paired.empty:
+        print("No days with data for both cities. Run: python3 src/cities.py --past-days 92")
+        return
+    stats = compare(paired)
+    table = monthly(paired)
+    plot_comparison(paired, IMAGE_PATH)
+    REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    REPORT_PATH.write_text(to_markdown(stats, table), encoding="utf-8")
+    print(to_markdown(stats, table))
+    print(f"Chart: {IMAGE_PATH}   Report: {REPORT_PATH}")
+
+
+if __name__ == "__main__":
+    main()

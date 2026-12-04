@@ -66,3 +66,32 @@ def test_monthly_means_and_day_counts():
     assert list(table["days"]) == [3, 1]
     assert table.iloc[0]["krakow"] == 26.7
     assert table.iloc[1]["warsaw"] == 45.0
+
+
+def test_markdown_contains_the_numbers_and_the_limits():
+    paired = paired_example()
+    text = cc.to_markdown(cc.compare(paired), cc.monthly(paired))
+    assert "-5.8" in text and "| 2026-12 |" in text
+    assert "not station" in text
+
+
+def test_main_writes_report_and_chart(tmp_path, monkeypatch):
+    import cities
+    db = tmp_path / "t.db"
+    conn = cities.connect(db)
+    conn.execute(cities.SCHEMA)
+    for city, value in (("krakow", 30.0), ("warsaw", 20.0)):
+        for day in range(1, 11):
+            for h in range(24):
+                conn.execute(
+                    "INSERT INTO city_air_quality VALUES (?, ?, 'pm2_5', ?, 'x', 'now')",
+                    (city, f"2026-11-{day:02d} {h:02d}:00:00", value),
+                )
+    conn.commit()
+    conn.close()
+    monkeypatch.setattr(cc, "DB_PATH", db)
+    monkeypatch.setattr(cc, "IMAGE_PATH", tmp_path / "chart.png")
+    monkeypatch.setattr(cc, "REPORT_PATH", tmp_path / "report.md")
+    cc.main()
+    assert (tmp_path / "chart.png").stat().st_size > 0
+    assert "Days complete in both cities: 10" in (tmp_path / "report.md").read_text(encoding="utf-8")
