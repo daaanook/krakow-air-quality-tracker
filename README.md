@@ -65,6 +65,20 @@ The API is free for non-commercial use; this is a portfolio project.
 
 ![PM2.5 and weather](images/pm25_vs_weather.png)
 
+**Krakow and Warsaw** (93 days from 2 September to 3 December 2026, days complete in both cities, daily means of PM2.5):
+
+| | Krakow | Warsaw |
+|---|---|---|
+| Mean of daily means, μg/m³ | 26.9 | 21.7 |
+| Days above the WHO guideline (15 μg/m³) | 66 | 59 |
+
+- On average Warsaw was 5.3 μg/m³ lower than Krakow, and it was higher than Krakow on 30 % of the days.
+- The two daily series move together (correlation 0.78): the polluted and the clean periods mostly come at the same time in both cities.
+- The gap is largest in the polluted periods (November: Krakow 33.0, Warsaw 26.5).
+- Limits: model values for one point in each city centre, not station measurements; December has only 3 days; neighbouring days are not independent. Why the cities differ (weather, heating, location of the model grid point) is not tested here.
+
+![PM2.5 in Krakow and Warsaw](images/city_comparison.png)
+
 ## Sources of the thresholds
 
 Thresholds are for 24-hour means in μg/m³. Checked on 25 November 2026.
@@ -98,6 +112,8 @@ python3 src/extract.py --past-days 30   # raw JSON to data/raw/
 python3 src/transform.py                # clean the data and print a summary
 python3 src/load.py                     # load the raw files into data/air_quality.db
 python3 src/weather.py --past-days 11   # weather into the second table
+python3 src/cities.py --past-days 92    # Krakow and Warsaw into city_air_quality
+python3 src/compare_cities.py           # chart and report for the two cities
 ```
 
 ## Database
