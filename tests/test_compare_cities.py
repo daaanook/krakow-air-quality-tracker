@@ -45,3 +45,24 @@ def test_pair_days_keeps_days_complete_in_both_cities():
     paired = cc.pair_days(cc.fetch_daily(conn), "pm2_5")
     assert len(paired) == 1
     assert paired.iloc[0]["krakow"] == 30.0 and paired.iloc[0]["warsaw"] == 20.0
+
+
+def paired_example():
+    index = pd.to_datetime(["2026-11-01", "2026-11-02", "2026-11-03", "2026-12-01"])
+    return pd.DataFrame({"krakow": [30.0, 10.0, 40.0, 50.0], "warsaw": [20.0, 12.0, 30.0, 45.0]}, index=index)
+
+
+def test_compare_numbers():
+    stats = cc.compare(paired_example())
+    assert stats["days"] == 4
+    assert stats["mean_a"] == 32.5 and stats["mean_b"] == 26.8
+    assert stats["mean_diff"] == -5.8            # Warsaw minus Krakow
+    assert stats["share_b_higher"] == 25         # only 2026-11-02
+    assert stats["above_a"] == 3 and stats["above_b"] == 3   # 10 is below 15; 12 is below 15
+
+
+def test_monthly_means_and_day_counts():
+    table = cc.monthly(paired_example())
+    assert list(table["days"]) == [3, 1]
+    assert table.iloc[0]["krakow"] == 26.7
+    assert table.iloc[1]["warsaw"] == 45.0
