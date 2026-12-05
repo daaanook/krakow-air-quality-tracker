@@ -17,6 +17,7 @@ import pandas as pd
 from http_utils import get_json
 from load import DB_PATH, connect
 from transform import to_dataframe
+from logging_setup import setup_logging
 
 log = logging.getLogger(__name__)
 
@@ -115,7 +116,7 @@ def load_weather(conn, df):
 
 
 def main(argv=None):
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    setup_logging()
     parser = argparse.ArgumentParser(description="Download Krakow weather data")
     parser.add_argument("--past-days", type=int, default=7)
     args = parser.parse_args(argv)
