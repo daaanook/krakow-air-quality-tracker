@@ -34,7 +34,8 @@ def pair_days(daily, pollutant, city_a="krakow", city_b="warsaw"):
     """One row per day that is complete in BOTH cities. Columns: the two cities."""
     part = daily[daily["pollutant"] == pollutant]
     wide = part.pivot(index="day", columns="city", values="avg_value")
-    return wide[[city_a, city_b]].dropna()
+    wide = wide.reindex(columns=[city_a, city_b])   # a city without any data becomes an empty column
+    return wide.dropna()
 
 
 def compare(paired, city_a="krakow", city_b="warsaw", threshold=WHO_PM25_DAILY):

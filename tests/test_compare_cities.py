@@ -95,3 +95,28 @@ def test_main_writes_report_and_chart(tmp_path, monkeypatch):
     cc.main()
     assert (tmp_path / "chart.png").stat().st_size > 0
     assert "Days complete in both cities: 10" in (tmp_path / "report.md").read_text(encoding="utf-8")
+
+
+def test_identical_cities_have_no_difference():
+    index = pd.to_datetime(["2026-11-01", "2026-11-02", "2026-11-03"])
+    paired = pd.DataFrame({"krakow": [10.0, 20.0, 30.0], "warsaw": [10.0, 20.0, 30.0]}, index=index)
+    stats = cc.compare(paired)
+    assert stats["mean_diff"] == 0 and stats["share_b_higher"] == 0 and stats["correlation"] == 1.0
+
+
+def test_pair_days_is_empty_when_one_city_has_no_data():
+    conn = make_db([("krakow", "2026-11-01", 30.0, 24)])
+    paired = cc.pair_days(cc.fetch_daily(conn), "pm2_5")
+    assert paired.empty
+
+
+def test_main_prints_a_hint_when_there_is_nothing_to_compare(tmp_path, monkeypatch, capsys):
+    import cities
+    db = tmp_path / "t.db"
+    conn = cities.connect(db)
+    conn.execute(cities.SCHEMA)
+    conn.commit()
+    conn.close()
+    monkeypatch.setattr(cc, "DB_PATH", db)
+    cc.main()
+    assert "python3 src/cities.py" in capsys.readouterr().out
