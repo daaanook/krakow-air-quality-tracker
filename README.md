@@ -116,6 +116,25 @@ python3 src/cities.py --past-days 92    # Krakow and Warsaw into city_air_qualit
 python3 src/compare_cities.py           # chart and report for the two cities
 ```
 
+## Project structure
+
+| File in `src/` | What it does |
+|---|---|
+| `extract.py`, `weather.py`, `cities.py` | Download air quality (Krakow), weather (Krakow) and air quality for several cities from Open-Meteo |
+| `http_utils.py` | GET request with retries and waiting between attempts |
+| `transform.py` | Raw JSON to a clean table (types, missing values, negatives, duplicates) |
+| `load.py` | Create the SQLite tables and load the data without duplicates |
+| `update.py`, `backfill.py` | Daily incremental update and the first loading of the maximum history |
+| `quality.py` | Data quality report |
+| `hourly.py`, `patterns.py`, `heatmap.py` | PM2.5 by hour, weekday, month and the hour-month heatmap |
+| `limits.py` | Days above the WHO and EU thresholds |
+| `weather_corr.py`, `worst_days.py`, `heating.py` | Weather, the worst days and the heating season |
+| `views.py` | SQL views (daily average, 7-day rolling average) |
+| `compare_cities.py` | Krakow and Warsaw compared on the same days |
+| `logging_setup.py` | The log format shared by the scripts |
+
+SQL queries are in `sql/`, tests in `tests/` (one test file per module), reports in `reports/`, charts in `images/`.
+
 ## Database
 
 SQLite file `data/air_quality.db` (not stored in the repository, created on the first run):
