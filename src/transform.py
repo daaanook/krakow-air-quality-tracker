@@ -8,6 +8,7 @@ import logging
 from pathlib import Path
 
 import pandas as pd
+from logging_setup import setup_logging
 
 log = logging.getLogger(__name__)
 
@@ -78,7 +79,7 @@ def transform_all(raw_dir=RAW_DIR):
 
 
 def main():
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    setup_logging()
     df = transform_all()
     if df.empty:
         print("No data found. Run  python3 src/extract.py  first.")

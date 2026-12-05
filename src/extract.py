@@ -13,6 +13,7 @@ from datetime import datetime
 from pathlib import Path
 
 from http_utils import get_json
+from logging_setup import setup_logging
 
 log = logging.getLogger(__name__)
 
@@ -49,7 +50,7 @@ def save_raw(payload, raw_dir=RAW_DIR):
 
 
 def main(argv=None):
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    setup_logging()
     parser = argparse.ArgumentParser(description="Download Krakow air quality data")
     parser.add_argument("--past-days", type=int, default=7, help="how many past days to download")
     args = parser.parse_args(argv)
