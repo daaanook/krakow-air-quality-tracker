@@ -132,8 +132,19 @@ python3 src/compare_cities.py           # chart and report for the two cities
 | `views.py` | SQL views (daily average, 7-day rolling average) |
 | `compare_cities.py` | Krakow and Warsaw compared on the same days |
 | `logging_setup.py` | The log format shared by the scripts |
+| `dashboard_data.py` | Read-only database access for the dashboard (the page itself is `dashboard/app.py`) |
 
 SQL queries are in `sql/`, tests in `tests/` (one test file per module), reports in `reports/`, charts in `images/`.
+
+## Dashboard (in progress)
+
+```
+pip install -r requirements.txt
+streamlit run dashboard/app.py
+```
+
+The page only reads from `data/air_quality.db` (the connection is read-only). Right now it shows a city
+selector and what the database holds for the city; charts and filters are added in the next steps.
 
 ## Database
 
