@@ -55,3 +55,31 @@ def test_coverage_counts_rows_and_hours(tmp_path):
     row = table.iloc[0]
     assert (row["city"], row["pollutant"], row["rows"]) == ("krakow", "pm10", 2)
     assert row["first_hour"] == "2026-11-01 00:00:00" and row["last_hour"] == "2026-11-01 05:00:00"
+
+
+def fill_hours(db, city, pollutant, count, start_value=1.0):
+    rows = [(city, f"2026-11-{1 + h // 24:02d} {h % 24:02d}:00:00", pollutant, start_value + h) for h in range(count)]
+    make_db(db, rows)
+
+
+def test_last_hours_returns_the_newest_hours_oldest_first(tmp_path):
+    db = tmp_path / "t.db"
+    fill_hours(db, "krakow", "pm10", 30)
+    df = dd.last_hours(dd.open_readonly(db), "krakow", "pm10", hours=24)
+    assert len(df) == 24
+    assert df["value"].iloc[0] == 7.0 and df["value"].iloc[-1] == 30.0   # hours 6..29
+    assert df["time"].is_monotonic_increasing
+
+
+def test_last_hours_ignores_other_cities_and_pollutants(tmp_path):
+    db = tmp_path / "t.db"
+    make_db(db, [("krakow", "2026-11-01 00:00:00", "pm10", 5), ("warsaw", "2026-11-01 00:00:00", "pm10", 6),
+                 ("krakow", "2026-11-01 00:00:00", "pm2_5", 7)])
+    df = dd.last_hours(dd.open_readonly(db), "krakow", "pm10")
+    assert list(df["value"]) == [5.0]
+
+
+def test_last_hours_for_unknown_city_is_empty(tmp_path):
+    db = tmp_path / "t.db"
+    fill_hours(db, "krakow", "pm10", 3)
+    assert dd.last_hours(dd.open_readonly(db), "gdansk", "pm10").empty

@@ -34,3 +34,23 @@ def coverage(conn):
     except sqlite3.OperationalError:
         rows = []
     return pd.DataFrame(rows, columns=["city", "pollutant", "rows", "first_hour", "last_hour"])
+
+
+POLLUTANTS = {"pm2_5": "PM2.5", "pm10": "PM10"}
+# WHO 2021 guideline for 24-hour means, μg/m³ (see "Sources of the thresholds" in the README)
+WHO_24H = {"pm2_5": 15, "pm10": 45}
+
+
+def last_hours(conn, city, pollutant, hours=24):
+    """The newest `hours` hourly values of a city, oldest first. Columns: time (datetime), value.
+
+    "Last" means the newest hours in the database, which are not always the hours of today.
+    """
+    rows = conn.execute(
+        "SELECT time, value FROM city_air_quality WHERE city = ? AND pollutant = ? "
+        "ORDER BY time DESC LIMIT ?",
+        (city, pollutant, hours),
+    ).fetchall()
+    df = pd.DataFrame(rows, columns=["time", "value"])
+    df["time"] = pd.to_datetime(df["time"])
+    return df.sort_values("time").reset_index(drop=True)
