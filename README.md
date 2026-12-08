@@ -143,8 +143,10 @@ pip install -r requirements.txt
 streamlit run dashboard/app.py
 ```
 
-The page only reads from `data/air_quality.db` (the connection is read-only). Right now it shows a city
-selector and what the database holds for the city; charts and filters are added in the next steps.
+The page only reads from `data/air_quality.db` (the connection is read-only). It has a city and a pollutant
+selector, key numbers (latest hour, mean, highest hour) and a chart of the last 24 hours in the database
+with the WHO 24-hour guideline. "Last" means the newest hours in the database, not necessarily today:
+refresh the data with `python3 src/cities.py --past-days 7`. Filters by date range are added in the next step.
 
 ## Database
 
