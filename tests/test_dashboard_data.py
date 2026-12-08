@@ -3,6 +3,7 @@ import sqlite3
 import sys
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
@@ -83,3 +84,24 @@ def test_last_hours_for_unknown_city_is_empty(tmp_path):
     db = tmp_path / "t.db"
     fill_hours(db, "krakow", "pm10", 3)
     assert dd.last_hours(dd.open_readonly(db), "gdansk", "pm10").empty
+
+
+def example_hours():
+    times = pd.date_range("2026-11-01 00:00", periods=4, freq="h")
+    return pd.DataFrame({"time": times, "value": [10.0, 40.0, 20.0, 30.0]})
+
+
+def test_key_numbers():
+    numbers = dd.key_numbers(example_hours(), "pm2_5")
+    assert numbers["hours"] == 4
+    assert numbers["latest"] == 30.0 and numbers["mean"] == 25.0
+    assert numbers["peak"] == 40.0 and numbers["peak_time"] == pd.Timestamp("2026-11-01 01:00")
+    assert numbers["guideline"] == 15 and numbers["mean_vs_guideline"] == 1.7   # 25 / 15
+
+
+def test_key_numbers_use_the_guideline_of_the_pollutant():
+    assert dd.key_numbers(example_hours(), "pm10")["guideline"] == 45
+
+
+def test_key_numbers_of_an_empty_table_is_none():
+    assert dd.key_numbers(pd.DataFrame({"time": [], "value": []}), "pm10") is None

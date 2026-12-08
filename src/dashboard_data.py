@@ -54,3 +54,22 @@ def last_hours(conn, city, pollutant, hours=24):
     df = pd.DataFrame(rows, columns=["time", "value"])
     df["time"] = pd.to_datetime(df["time"])
     return df.sort_values("time").reset_index(drop=True)
+
+
+def key_numbers(df, pollutant):
+    """Key numbers of a table from last_hours(). Returns None for an empty table."""
+    if df.empty:
+        return None
+    peak = df.loc[df["value"].idxmax()]
+    guideline = WHO_24H[pollutant]
+    mean = df["value"].mean()
+    return {
+        "hours": len(df),
+        "latest_time": df["time"].iloc[-1],
+        "latest": round(df["value"].iloc[-1], 1),
+        "mean": round(mean, 1),
+        "peak": round(peak["value"], 1),
+        "peak_time": peak["time"],
+        "guideline": guideline,
+        "mean_vs_guideline": round(mean / guideline, 1),   # 2.0 = twice the WHO 24-hour guideline
+    }
