@@ -41,3 +41,34 @@ def test_page_shows_the_title_and_the_cities(tmp_path, monkeypatch):
     assert not app.exception
     assert app.title[0].value == "Air quality in Krakow and Warsaw"
     assert app.sidebar.selectbox[0].options == ["Krakow", "Warsaw"]   # shown with a capital letter
+
+
+def test_page_shows_key_numbers_and_a_chart(tmp_path, monkeypatch):
+    db = tmp_path / "t.db"
+    conn = sqlite3.connect(db)
+    conn.execute(cities.SCHEMA)
+    for h in range(24):
+        conn.execute("INSERT INTO city_air_quality VALUES ('krakow', ?, 'pm2_5', ?, 'x', 'now')",
+                     (f"2026-11-01 {h:02d}:00:00", 10.0 + h))
+    conn.commit()
+    conn.close()
+    app = run_app(monkeypatch, db)
+    assert not app.exception
+    metrics = {m.label: m.value for m in app.metric}
+    assert metrics["Latest hour, μg/m³"] == "33.0"
+    assert metrics["Highest hour, μg/m³"] == "33.0"
+    assert metrics["Mean of the period, μg/m³"] == "21.5"
+    assert not app.warning
+
+
+def test_page_warns_when_less_than_24_hours_exist(tmp_path, monkeypatch):
+    db = tmp_path / "t.db"
+    conn = sqlite3.connect(db)
+    conn.execute(cities.SCHEMA)
+    for h in range(5):
+        conn.execute("INSERT INTO city_air_quality VALUES ('krakow', ?, 'pm2_5', 20, 'x', 'now')",
+                     (f"2026-11-01 {h:02d}:00:00",))
+    conn.commit()
+    conn.close()
+    app = run_app(monkeypatch, db)
+    assert any("Only 5 hours" in w.value for w in app.warning)
