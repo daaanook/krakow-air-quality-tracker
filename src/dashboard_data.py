@@ -73,3 +73,34 @@ def key_numbers(df, pollutant):
         "guideline": guideline,
         "mean_vs_guideline": round(mean / guideline, 1),   # 2.0 = twice the WHO 24-hour guideline
     }
+
+
+def date_bounds(conn):
+    """First and last day (datetime.date) in city_air_quality, or None if the table is empty."""
+    try:
+        first, last = conn.execute("SELECT MIN(date(time)), MAX(date(time)) FROM city_air_quality").fetchone()
+    except sqlite3.OperationalError:
+        return None
+    if first is None:
+        return None
+    return pd.Timestamp(first).date(), pd.Timestamp(last).date()
+
+
+def daily_means(conn, cities, pollutant, start, end):
+    """Daily mean of the selected cities between two dates (both included). Complete days only (24 values).
+
+    Columns: day (datetime), city, value. No cities selected gives an empty table.
+    """
+    columns = ["day", "city", "value"]
+    if not cities:
+        return pd.DataFrame(columns=columns)
+    marks = ",".join("?" for _ in cities)
+    rows = conn.execute(
+        f"SELECT date(time), city, AVG(value) FROM city_air_quality "
+        f"WHERE pollutant = ? AND city IN ({marks}) AND date(time) BETWEEN ? AND ? "
+        f"GROUP BY date(time), city HAVING COUNT(*) = 24 ORDER BY date(time), city",
+        [pollutant, *cities, str(start), str(end)],
+    ).fetchall()
+    df = pd.DataFrame(rows, columns=columns)
+    df["day"] = pd.to_datetime(df["day"])
+    return df

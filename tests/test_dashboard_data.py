@@ -3,6 +3,8 @@ import sqlite3
 import sys
 from pathlib import Path
 
+import datetime
+
 import pandas as pd
 import pytest
 
@@ -105,3 +107,47 @@ def test_key_numbers_use_the_guideline_of_the_pollutant():
 
 def test_key_numbers_of_an_empty_table_is_none():
     assert dd.key_numbers(pd.DataFrame({"time": [], "value": []}), "pm10") is None
+
+
+def fill_days(db, spec):
+    """spec = list of (city, day, value, hours): writes `hours` hourly rows with the same value."""
+    rows = [(city, f"{day} {h:02d}:00:00", "pm2_5", value) for city, day, value, hours in spec for h in range(hours)]
+    make_db(db, rows)
+
+
+def test_date_bounds(tmp_path):
+    db = tmp_path / "t.db"
+    fill_days(db, [("krakow", "2026-11-03", 10, 24), ("warsaw", "2026-11-09", 10, 5)])
+    assert dd.date_bounds(dd.open_readonly(db)) == (datetime.date(2026, 11, 3), datetime.date(2026, 11, 9))
+
+
+def test_date_bounds_of_an_empty_table_is_none(tmp_path):
+    db = tmp_path / "t.db"
+    make_db(db)
+    assert dd.date_bounds(dd.open_readonly(db)) is None
+    assert dd.date_bounds(sqlite3.connect(":memory:")) is None
+
+
+def test_daily_means_filter_by_date_and_city(tmp_path):
+    db = tmp_path / "t.db"
+    fill_days(db, [("krakow", "2026-11-01", 10, 24), ("krakow", "2026-11-02", 20, 24), ("krakow", "2026-11-03", 30, 24),
+                   ("warsaw", "2026-11-02", 5, 24)])
+    conn = dd.open_readonly(db)
+    both = dd.daily_means(conn, ["krakow", "warsaw"], "pm2_5", datetime.date(2026, 11, 2), datetime.date(2026, 11, 3))
+    assert list(zip(both["city"], both["value"])) == [("krakow", 20.0), ("warsaw", 5.0), ("krakow", 30.0)]
+    only = dd.daily_means(conn, ["warsaw"], "pm2_5", datetime.date(2026, 11, 1), datetime.date(2026, 11, 30))
+    assert list(only["city"]) == ["warsaw"]
+
+
+def test_daily_means_skip_incomplete_days(tmp_path):
+    db = tmp_path / "t.db"
+    fill_days(db, [("krakow", "2026-11-01", 10, 24), ("krakow", "2026-11-02", 99, 23)])
+    df = dd.daily_means(dd.open_readonly(db), ["krakow"], "pm2_5", datetime.date(2026, 11, 1), datetime.date(2026, 11, 2))
+    assert list(df["value"]) == [10.0]
+
+
+def test_daily_means_without_cities_is_empty(tmp_path):
+    db = tmp_path / "t.db"
+    fill_days(db, [("krakow", "2026-11-01", 10, 24)])
+    df = dd.daily_means(dd.open_readonly(db), [], "pm2_5", datetime.date(2026, 11, 1), datetime.date(2026, 11, 1))
+    assert df.empty
