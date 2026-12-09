@@ -72,3 +72,35 @@ def test_page_warns_when_less_than_24_hours_exist(tmp_path, monkeypatch):
     conn.close()
     app = run_app(monkeypatch, db)
     assert any("Only 5 hours" in w.value for w in app.warning)
+
+
+def two_city_db(tmp_path):
+    db = tmp_path / "t.db"
+    conn = sqlite3.connect(db)
+    conn.execute(cities.SCHEMA)
+    for city, value in (("krakow", 30.0), ("warsaw", 20.0)):
+        for day in range(1, 11):
+            for h in range(24):
+                conn.execute("INSERT INTO city_air_quality VALUES (?, ?, 'pm2_5', ?, 'x', 'now')",
+                             (city, f"2026-11-{day:02d} {h:02d}:00:00", value))
+    conn.commit()
+    conn.close()
+    return db
+
+
+def test_daily_section_shows_a_summary_for_both_cities(tmp_path, monkeypatch):
+    app = run_app(monkeypatch, two_city_db(tmp_path))
+    assert not app.exception
+    assert app.sidebar.multiselect[0].value == ["krakow", "warsaw"]
+    summary = app.dataframe[0].value
+    assert list(summary.index) == ["Krakow", "Warsaw"]
+    assert list(summary["Complete days"]) == [10, 10]
+    assert list(summary["Mean, μg/m³"]) == [30.0, 20.0]
+
+
+def test_deselecting_all_cities_shows_a_hint(tmp_path, monkeypatch):
+    monkeypatch.setattr(dashboard_data, "DB_FILE", two_city_db(tmp_path))
+    app = AppTest.from_file(APP, default_timeout=30).run()
+    app.sidebar.multiselect[0].set_value([]).run()
+    assert not app.exception
+    assert any("No complete days" in i.value for i in app.info)

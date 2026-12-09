@@ -3,6 +3,7 @@
 Run from the project folder (with the virtual environment on):
     streamlit run dashboard/app.py
 """
+import datetime
 import sys
 from pathlib import Path
 
@@ -15,7 +16,8 @@ import streamlit as st  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from dashboard_data import (  # noqa: E402
-    DB_FILE, POLLUTANTS, WHO_24H, coverage, key_numbers, last_hours, list_cities, open_readonly,
+    DB_FILE, POLLUTANTS, WHO_24H, coverage, daily_means, date_bounds, key_numbers, last_hours, list_cities,
+    open_readonly,
 )
 
 st.set_page_config(page_title="Air quality: Krakow and Warsaw", layout="wide")
@@ -35,7 +37,15 @@ if not cities:
 
 city = st.sidebar.selectbox("City", cities, format_func=str.capitalize)
 pollutant = st.sidebar.radio("Pollutant", list(POLLUTANTS), format_func=POLLUTANTS.get)
-st.sidebar.markdown("Filters by date come in the next steps.")
+
+st.sidebar.markdown("---")
+st.sidebar.markdown("**Daily means**")
+selected_cities = st.sidebar.multiselect("Cities to compare", cities, default=cities, format_func=str.capitalize)
+first_day, last_day = date_bounds(conn)
+date_range = st.sidebar.date_input(
+    "Date range", value=(max(first_day, last_day - datetime.timedelta(days=29)), last_day),
+    min_value=first_day, max_value=last_day,
+)
 
 hours = last_hours(conn, city, pollutant)
 numbers = key_numbers(hours, pollutant)
@@ -65,6 +75,30 @@ else:
     fig.tight_layout()
     st.pyplot(fig)
     plt.close(fig)
+
+st.subheader(f"Daily mean {name} in the selected period")
+if len(date_range) != 2:
+    st.info("Pick both the first and the last day in the sidebar.")
+else:
+    daily = daily_means(conn, selected_cities, pollutant, date_range[0], date_range[1])
+    if daily.empty:
+        st.info("No complete days for this choice. Select at least one city and a wider date range.")
+    else:
+        fig, ax = plt.subplots(figsize=(10, 3.8))
+        for name_of_city, part in daily.groupby("city"):
+            ax.plot(part["day"], part["value"], linewidth=2, label=name_of_city.capitalize())
+        ax.axhline(WHO_24H[pollutant], color="gray", linestyle="--", linewidth=1, label="WHO 24-hour guideline")
+        ax.set_ylabel(f"{name}, μg/m³ (daily mean)")
+        ax.legend(frameon=False)
+        ax.spines[["top", "right"]].set_visible(False)
+        fig.autofmt_xdate()
+        fig.tight_layout()
+        st.pyplot(fig)
+        plt.close(fig)
+        summary = daily.groupby("city")["value"].agg(days="count", mean="mean", highest="max").round(1)
+        summary.index = summary.index.str.capitalize()
+        st.dataframe(summary.rename(columns={"days": "Complete days", "mean": "Mean, μg/m³", "highest": "Highest day, μg/m³"}))
+        st.caption("Only complete days (24 hourly values) are used. Model data, not station measurements.")
 
 st.subheader(f"What the database holds for {city.capitalize()}")
 table = coverage(conn)
