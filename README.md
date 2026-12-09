@@ -146,7 +146,8 @@ streamlit run dashboard/app.py
 The page only reads from `data/air_quality.db` (the connection is read-only). It has a city and a pollutant
 selector, key numbers (latest hour, mean, highest hour) and a chart of the last 24 hours in the database
 with the WHO 24-hour guideline. "Last" means the newest hours in the database, not necessarily today:
-refresh the data with `python3 src/cities.py --past-days 7`. Filters by date range are added in the next step.
+refresh the data with `python3 src/cities.py --past-days 7`. Below it, the sidebar filters (cities to compare and a date range) control a chart and a table of daily means;
+only complete days (24 hourly values) are used.
 
 ## Database
 
