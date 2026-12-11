@@ -79,6 +79,16 @@ The API is free for non-commercial use; this is a portfolio project.
 
 ![PM2.5 in Krakow and Warsaw](images/city_comparison.png)
 
+**Baseline forecast "tomorrow equals today"** (daily mean PM2.5, 92 days per city, 3 September to 3 December 2026):
+
+| City | MAE, μg/m³ | RMSE, μg/m³ | MAE as % of the mean | Days on the right side of the WHO guideline |
+|---|---|---|---|---|
+| Krakow | 9.2 | 14.1 | 34 % | 77 % |
+| Warsaw | 6.7 | 8.9 | 31 % | 82 % |
+
+- Predicting tomorrow with today's value is wrong by about a third of the average level, and by more in Krakow, where the day-to-day changes are bigger.
+- This is the bar a model has to beat on the same days; the model comes in the next steps. Model data, three months only.
+
 ## Sources of the thresholds
 
 Thresholds are for 24-hour means in μg/m³. Checked on 25 November 2026.
@@ -133,6 +143,7 @@ python3 src/compare_cities.py           # chart and report for the two cities
 | `compare_cities.py` | Krakow and Warsaw compared on the same days |
 | `logging_setup.py` | The log format shared by the scripts |
 | `dashboard_data.py` | Read-only database access for the dashboard (the page itself is `dashboard/app.py`) |
+| `forecast.py` | Baseline forecast (tomorrow = today) and its error (MAE, RMSE) |
 
 SQL queries are in `sql/`, tests in `tests/` (one test file per module), reports in `reports/`, charts in `images/`.
 
