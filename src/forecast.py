@@ -6,10 +6,15 @@ Run from the project folder (with the virtual environment on):
     python3 src/forecast.py
 """
 import sqlite3
+from pathlib import Path
 
 import pandas as pd
 
+from load import DB_PATH
+
 WHO_24H_PM25 = 15  # μg/m³, WHO guideline 2021 (24 h mean)
+REPORT_PATH = Path("reports/baseline_forecast.md")
+CITIES = ["krakow", "warsaw"]
 
 
 def daily_series(conn, city, pollutant="pm2_5"):
@@ -61,3 +66,54 @@ def evaluate(pairs):
         "mae_share": round(mae(actual, predicted) / float(actual.mean()) * 100),   # % of the average level
         "threshold_accuracy": round(threshold_accuracy(actual, predicted) * 100),
     }
+
+
+def to_markdown(results, first_day, last_day):
+    """Report text. results = {city: evaluate(...)}."""
+    lines = [
+        "# Baseline forecast: tomorrow equals today",
+        "",
+        "Forecast of the daily mean PM2.5 for the next day = the daily mean of today. "
+        f"Days with a complete previous day, {first_day} to {last_day}.",
+        "",
+        "| City | Days | Mean PM2.5 | MAE | RMSE | MAE as % of the mean | Right side of the WHO guideline (15) |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for city, r in results.items():
+        lines.append(
+            f"| {city.capitalize()} | {r['days']} | {r['mean_actual']} | {r['mae']} | {r['rmse']} | "
+            f"{r['mae_share']} % | {r['threshold_accuracy']} % |"
+        )
+    lines += [
+        "",
+        "MAE and RMSE are in μg/m³. A model is useful only if it makes smaller errors than this rule on the same days.",
+        "Model data (Open-Meteo / CAMS), one point per city; about three months of days.",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def main():
+    conn = sqlite3.connect(DB_PATH)
+    try:
+        results, days = {}, []
+        for city in CITIES:
+            pairs = persistence_pairs(daily_series(conn, city))
+            if pairs.empty:
+                print(f"No days for {city}. Run: python3 src/cities.py --past-days 92")
+                continue
+            results[city] = evaluate(pairs)
+            days += [pairs.index.min(), pairs.index.max()]
+    finally:
+        conn.close()
+    if not results:
+        return
+    text = to_markdown(results, min(days).date().isoformat(), max(days).date().isoformat())
+    REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    REPORT_PATH.write_text(text, encoding="utf-8")
+    print(text)
+    print(f"Report: {REPORT_PATH}")
+
+
+if __name__ == "__main__":
+    main()

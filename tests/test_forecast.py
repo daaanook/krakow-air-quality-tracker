@@ -68,3 +68,36 @@ def test_threshold_accuracy_counts_days_on_the_right_side():
 def test_evaluate_numbers():
     result = forecast.evaluate(example_pairs())
     assert result == {"days": 4, "mean_actual": 17.5, "mae": 10.0, "rmse": 12.2, "mae_share": 57, "threshold_accuracy": 25}
+
+
+def test_report_and_main(tmp_path, monkeypatch, capsys):
+    db = tmp_path / "t.db"
+    conn = cities.connect(db)
+    conn.execute(cities.SCHEMA)
+    for city, offset in (("krakow", 0), ("warsaw", 5)):
+        for day in range(1, 11):
+            for h in range(24):
+                conn.execute("INSERT INTO city_air_quality VALUES (?, ?, 'pm2_5', ?, 'x', 'now')",
+                             (city, f"2026-11-{day:02d} {h:02d}:00:00", 10.0 + day + offset))
+    conn.commit()
+    conn.close()
+    monkeypatch.setattr(forecast, "DB_PATH", db)
+    monkeypatch.setattr(forecast, "REPORT_PATH", tmp_path / "report.md")
+    forecast.main()
+    text = (tmp_path / "report.md").read_text(encoding="utf-8")
+    assert "| Krakow | 9 |" in text and "| Warsaw | 9 |" in text       # 10 days -> 9 pairs
+    assert "| 1.0 | 1.0 |" in text                                     # rising by 1 each day: MAE = RMSE = 1
+    assert "Report:" in capsys.readouterr().out
+
+
+def test_main_prints_a_hint_without_data(tmp_path, monkeypatch, capsys):
+    db = tmp_path / "t.db"
+    conn = cities.connect(db)
+    conn.execute(cities.SCHEMA)
+    conn.commit()
+    conn.close()
+    monkeypatch.setattr(forecast, "DB_PATH", db)
+    monkeypatch.setattr(forecast, "REPORT_PATH", tmp_path / "report.md")
+    forecast.main()
+    assert "python3 src/cities.py" in capsys.readouterr().out
+    assert not (tmp_path / "report.md").exists()
