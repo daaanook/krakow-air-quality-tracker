@@ -42,3 +42,29 @@ def test_a_gap_removes_the_pairs_around_it():
                        index=pd.to_datetime(["2026-11-01", "2026-11-02", "2026-11-04", "2026-11-05"]))
     pairs = forecast.persistence_pairs(series)
     assert list(pairs.index.strftime("%m-%d")) == ["11-02", "11-05"]   # 11-03 is missing, so 11-04 has no yesterday
+
+
+def example_pairs():
+    return pd.DataFrame({"actual": [10.0, 20.0, 30.0, 10.0], "forecast": [20.0, 20.0, 10.0, 20.0]})
+
+
+def test_mae_and_rmse():
+    pairs = example_pairs()          # errors: 10, 0, 20, 10
+    assert forecast.mae(pairs["actual"], pairs["forecast"]) == 10.0
+    assert forecast.rmse(pairs["actual"], pairs["forecast"]) == pytest.approx((600 / 4) ** 0.5)   # sqrt(150)
+
+
+def test_perfect_forecast_has_no_error():
+    pairs = pd.DataFrame({"actual": [5.0, 25.0], "forecast": [5.0, 25.0]})
+    result = forecast.evaluate(pairs)
+    assert result["mae"] == 0 and result["rmse"] == 0 and result["threshold_accuracy"] == 100
+
+
+def test_threshold_accuracy_counts_days_on_the_right_side():
+    pairs = example_pairs()   # guideline 15; actual: below, above, above, below; forecast: above, above, below, above
+    assert forecast.threshold_accuracy(pairs["actual"], pairs["forecast"]) == 0.25
+
+
+def test_evaluate_numbers():
+    result = forecast.evaluate(example_pairs())
+    assert result == {"days": 4, "mean_actual": 17.5, "mae": 10.0, "rmse": 12.2, "mae_share": 57, "threshold_accuracy": 25}

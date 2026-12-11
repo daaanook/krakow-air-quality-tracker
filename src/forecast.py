@@ -33,3 +33,31 @@ def persistence_pairs(series):
     """
     pairs = pd.DataFrame({"actual": series, "forecast": series.shift(1, freq="D")})
     return pairs.dropna()
+
+
+def mae(actual, forecast):
+    """Mean absolute error: the average size of the mistake, in μg/m³."""
+    return float((actual - forecast).abs().mean())
+
+
+def rmse(actual, forecast):
+    """Root mean squared error: like MAE, but big mistakes count more."""
+    return float(((actual - forecast) ** 2).mean() ** 0.5)
+
+
+def threshold_accuracy(actual, forecast, threshold=WHO_24H_PM25):
+    """Share of days (0-1) on which the forecast was on the right side of the guideline."""
+    return float(((actual > threshold) == (forecast > threshold)).mean())
+
+
+def evaluate(pairs):
+    """All error numbers for a table with the columns actual and forecast."""
+    actual, predicted = pairs["actual"], pairs["forecast"]
+    return {
+        "days": len(pairs),
+        "mean_actual": round(float(actual.mean()), 1),
+        "mae": round(mae(actual, predicted), 1),
+        "rmse": round(rmse(actual, predicted), 1),
+        "mae_share": round(mae(actual, predicted) / float(actual.mean()) * 100),   # % of the average level
+        "threshold_accuracy": round(threshold_accuracy(actual, predicted) * 100),
+    }
