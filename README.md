@@ -144,6 +144,7 @@ python3 src/compare_cities.py           # chart and report for the two cities
 | `logging_setup.py` | The log format shared by the scripts |
 | `dashboard_data.py` | Read-only database access for the dashboard (the page itself is `dashboard/app.py`) |
 | `forecast.py` | Baseline forecast (tomorrow = today) and its error (MAE, RMSE) |
+| `model.py` | Linear model for tomorrow's PM2.5 from today's PM2.5 and weather, time-ordered train/test split (results are evaluated in the next step) |
 
 SQL queries are in `sql/`, tests in `tests/` (one test file per module), reports in `reports/`, charts in `images/`.
 
