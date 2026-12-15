@@ -85,3 +85,26 @@ def test_linear_fit_finds_an_exact_rule():
 def test_predict_uses_the_features_of_the_fit():
     fitted = {"features": ["pm_today"], "intercept": 1.0, "coefficients": [0.5]}
     assert model.predict(fitted, numbered(3)).tolist() == [1.0, 1.5, 2.0]
+
+
+def test_compare_on_test_prefers_the_exact_rule_to_the_baseline():
+    data = numbered(40)
+    data["target"] = 2.0 * data["pm_today"] + 1.0          # a rule the line can find and "tomorrow = today" cannot
+    train, test = model.time_split(data)
+    results = model.compare_on_test(train, test)
+    assert results["Linear, today's PM2.5 only"]["mae"] == 0
+    assert results["Tomorrow = today (baseline)"]["mae"] > 10
+    assert set(results) == {"Tomorrow = today (baseline)", "Linear, today's PM2.5 only", "Linear, PM2.5 + weather"}
+
+
+def test_main_prints_a_hint_when_there_are_too_few_days(tmp_path, monkeypatch, capsys):
+    import cities
+    db = tmp_path / "t.db"
+    conn = cities.connect(db)
+    conn.execute(cities.SCHEMA)
+    conn.execute(weather.SCHEMA)
+    conn.commit()
+    conn.close()
+    monkeypatch.setattr(model, "DB_PATH", db)
+    model.main()
+    assert "Only 0 usable days" in capsys.readouterr().out

@@ -11,7 +11,8 @@ import sqlite3
 import numpy as np
 import pandas as pd
 
-from forecast import daily_series
+from forecast import daily_series, evaluate
+from load import DB_PATH
 
 WEATHER_VARIABLES = ["temperature_2m", "relative_humidity_2m", "wind_speed_10m"]
 FEATURES = ["pm_today", *WEATHER_VARIABLES]
@@ -57,3 +58,44 @@ def predict(fitted, data):
     """Forecast for every row of `data`."""
     x = data[fitted["features"]].to_numpy(dtype=float)
     return pd.Series(fitted["intercept"] + x @ np.array(fitted["coefficients"]), index=data.index)
+
+
+def compare_on_test(train, test):
+    """Error numbers on the test days for three forecasts: yesterday's rule, a line on PM2.5 only, a line with weather."""
+    candidates = {
+        "Tomorrow = today (baseline)": test["pm_today"],
+        "Linear, today's PM2.5 only": predict(fit_linear(train, ["pm_today"]), test),
+        "Linear, PM2.5 + weather": predict(fit_linear(train), test),
+    }
+    results = {}
+    for name, forecast_values in candidates.items():
+        pairs = pd.DataFrame({"actual": test["target"], "forecast": forecast_values})
+        results[name] = evaluate(pairs)
+    return results
+
+
+def main(city="krakow"):
+    conn = sqlite3.connect(DB_PATH)
+    try:
+        data = build_dataset(daily_series(conn, city), weather_daily(conn))
+    finally:
+        conn.close()
+    if len(data) < 20:
+        print(f"Only {len(data)} usable days. Run: python3 src/weather.py --past-days 92  and  python3 src/cities.py --past-days 92")
+        return
+    train, test = time_split(data)
+    print(f"{city.capitalize()}: {len(train)} training days ({train.index.min():%Y-%m-%d} to {train.index.max():%Y-%m-%d}), "
+          f"{len(test)} test days ({test.index.min():%Y-%m-%d} to {test.index.max():%Y-%m-%d})")
+    fitted = fit_linear(train)
+    print("Coefficients (μg/m³ of tomorrow's PM2.5 per unit of the feature):")
+    for name, value in zip(fitted["features"], fitted["coefficients"]):
+        print(f"   {name}: {value:.3f}")
+    print(f"   intercept: {fitted['intercept']:.2f}")
+    print()
+    print("Errors on the test days (MAE, RMSE in μg/m³):")
+    for name, r in compare_on_test(train, test).items():
+        print(f"   {name}: MAE {r['mae']}, RMSE {r['rmse']}  ({r['days']} days)")
+
+
+if __name__ == "__main__":
+    main()
