@@ -15,7 +15,7 @@ import pandas as pd
 
 from forecast import daily_series, evaluate
 from load import DB_PATH
-from model import FEATURES, build_dataset, fit_linear, predict, weather_daily
+from model import FEATURES, build_dataset, compare_on_test, fit_linear, predict, time_split, weather_daily
 
 REPORT_PATH = Path("reports/model_evaluation.md")
 MIN_TRAIN_DAYS = 30
@@ -76,4 +76,72 @@ def bootstrap_gain(predictions, key, block=5, repeats=2000, seed=0):
         sample = np.concatenate([difference[s:s + block] for s in starts])[:n]
         gains.append(sample.mean())
     low, high = np.percentile(gains, [2.5, 97.5])
-    return {"gain": round(float(difference.mean()), 1), "low": round(float(low), 1), "high": round(float(high), 1)}
+    # + 0.0 turns a rounded -0.0 into 0.0
+    return {"gain": round(float(difference.mean()), 1) + 0.0, "low": round(float(low), 1) + 0.0, "high": round(float(high), 1) + 0.0}
+
+
+def to_markdown(city, split_info, fixed, walk, gains):
+    """Report text with the numbers of both tests. The reading of the numbers is written in the README."""
+    lines = [
+        f"# Model evaluation: {city.capitalize()}, tomorrow's daily mean PM2.5",
+        "",
+        "Features: today's PM2.5 and today's daily mean temperature, humidity and wind. "
+        "All errors are in μg/m³ on days the models did not see when they were fitted.",
+        "",
+        f"## Test 1: one split ({split_info})",
+        "",
+        "| Forecast | Days | MAE | RMSE |",
+        "|---|---|---|---|",
+    ]
+    for name, r in fixed.items():
+        lines.append(f"| {name} | {r['days']} | {r['mae']} | {r['rmse']} |")
+    lines += [
+        "",
+        f"## Test 2: walk-forward (every day is forecast by a model fitted on all earlier days, first {MIN_TRAIN_DAYS} days only for fitting)",
+        "",
+        "| Forecast | Days | MAE | RMSE | Days better than the baseline |",
+        "|---|---|---|---|---|",
+    ]
+    for key, r in walk.items():
+        better = "-" if r["better_than_baseline"] is None else f"{r['better_than_baseline']} %"
+        lines.append(f"| {NAMES[key]} | {r['days']} | {r['mae']} | {r['rmse']} | {better} |")
+    lines += [
+        "",
+        "Gain in MAE compared with the baseline (positive = the model is better), with a rough 95 % range from a block bootstrap:",
+        "",
+    ]
+    for key, g in gains.items():
+        lines.append(f"- {NAMES[key]}: {g['gain']} (range {g['low']} to {g['high']})")
+    lines += [
+        "",
+        "If the range includes 0, the data do not show that the model is better than the baseline.",
+        "Limits: one city, model data, weather only for part of the period, a few dozen days; days next to each other are not independent.",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def main(city="krakow"):
+    conn = sqlite3.connect(DB_PATH)
+    try:
+        data = build_dataset(daily_series(conn, city), weather_daily(conn))
+    finally:
+        conn.close()
+    if len(data) < MIN_TRAIN_DAYS + 10:
+        print(f"Only {len(data)} usable days. Run: python3 src/weather.py --past-days 92  and  python3 src/cities.py --past-days 92")
+        return
+    train, test = time_split(data)
+    info = f"{len(train)} training days up to {train.index.max():%Y-%m-%d}, {len(test)} test days {test.index.min():%Y-%m-%d} to {test.index.max():%Y-%m-%d}"
+    fixed = compare_on_test(train, test)
+    predictions = walk_forward(data)
+    walk = summarize(predictions)
+    gains = {key: bootstrap_gain(predictions, key) for key in ("linear_pm", "linear_weather")}
+    text = to_markdown(city, info, fixed, walk, gains)
+    REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    REPORT_PATH.write_text(text, encoding="utf-8")
+    print(text)
+    print(f"Report: {REPORT_PATH}")
+
+
+if __name__ == "__main__":
+    main()

@@ -58,3 +58,28 @@ def test_bootstrap_gain_includes_zero_for_a_useless_change():
                                 "linear_pm": base + rng.normal(0, 0.5, 40)}, index=index)
     gain = ev.bootstrap_gain(predictions, "linear_pm", repeats=200)
     assert gain["low"] < 0 < gain["high"]
+
+
+def test_main_writes_the_report_or_prints_a_hint(tmp_path, monkeypatch, capsys):
+    import cities
+    import weather
+    db = tmp_path / "t.db"
+    conn = cities.connect(db)
+    conn.execute(cities.SCHEMA)
+    conn.execute(weather.SCHEMA)
+    conn.commit()
+    conn.close()
+    monkeypatch.setattr(ev, "DB_PATH", db)
+    monkeypatch.setattr(ev, "REPORT_PATH", tmp_path / "report.md")
+    ev.main()
+    assert "Only 0 usable days" in capsys.readouterr().out
+    assert not (tmp_path / "report.md").exists()
+
+
+def test_markdown_has_both_tests_and_the_bootstrap_range():
+    predictions = ev.walk_forward(dataset(60), 30)
+    walk = ev.summarize(predictions)
+    gains = {"linear_pm": ev.bootstrap_gain(predictions, "linear_pm", repeats=100)}
+    fixed = {"Tomorrow = today (baseline)": walk["baseline"]}
+    text = ev.to_markdown("krakow", "30 training days", fixed, walk, gains)
+    assert "## Test 1" in text and "## Test 2" in text and "range" in text and "includes 0" in text
