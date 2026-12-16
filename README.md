@@ -89,6 +89,21 @@ The API is free for non-commercial use; this is a portfolio project.
 - Predicting tomorrow with today's value is wrong by about a third of the average level, and by more in Krakow, where the day-to-day changes are bigger.
 - This is the bar a model has to beat on the same days; the model comes in the next steps. Model data, three months only.
 
+**Forecast model vs the baseline** (Krakow, tomorrow's daily mean PM2.5; weather exists only from 10 September to 21 November, so 72 days can be used):
+
+| Test | Baseline "tomorrow = today" | Linear, PM2.5 only | Linear, PM2.5 + weather |
+|---|---|---|---|
+| One split: 22 test days (31 Oct - 21 Nov), MAE | 12.9 | 12.0 | 10.7 |
+| Walk-forward: 42 days, MAE | 10.6 | 10.6 | 10.2 |
+| Walk-forward: days better than the baseline | - | 64 % | 50 % |
+| Gain in MAE vs the baseline, rough 95 % range | - | 0.0 (-1.5 to 0.8) | 0.4 (-1.0 to 1.5) |
+
+- **The model does not clearly beat the simple rule.** On the one split of 22 days the weather model looks better (10.7 vs 12.9), but a walk-forward test on 42 days shrinks the gain to 0.4 μg/m³, and the range of the gain includes 0. These data do not show that the model is better.
+- The weather model forecast better than the baseline on only half of the days, so a small average gain comes from a few days, not from a steady improvement.
+- The single split was favourable for the model: a different 22-day window would give different numbers. This is why the walk-forward test was added.
+- What could change the picture: a longer history (a full year with all seasons), weather forecasts for tomorrow instead of today's weather, and better models. None of this is tested here.
+- Limits: one city, model data, about three months, one heating-season start.
+
 ## Sources of the thresholds
 
 Thresholds are for 24-hour means in μg/m³. Checked on 25 November 2026.
@@ -145,6 +160,7 @@ python3 src/compare_cities.py           # chart and report for the two cities
 | `dashboard_data.py` | Read-only database access for the dashboard (the page itself is `dashboard/app.py`) |
 | `forecast.py` | Baseline forecast (tomorrow = today) and its error (MAE, RMSE) |
 | `model.py` | Linear model for tomorrow's PM2.5 from today's PM2.5 and weather, time-ordered train/test split (results are evaluated in the next step) |
+| `evaluate_model.py` | Honest comparison of the models with the baseline: split test, walk-forward test and a bootstrap range of the gain |
 
 SQL queries are in `sql/`, tests in `tests/` (one test file per module), reports in `reports/`, charts in `images/`.
 
