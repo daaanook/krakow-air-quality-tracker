@@ -141,6 +141,25 @@ python3 src/cities.py --past-days 92    # Krakow and Warsaw into city_air_qualit
 python3 src/compare_cities.py           # chart and report for the two cities
 ```
 
+## Automatic daily collection
+
+`python3 src/collect.py` updates all three datasets (air quality and weather for Krakow, and the `city_air_quality`
+table for Krakow and Warsaw), downloading only the days that are missing. If one source fails, the others are still
+updated, the error is written to `logs/collect.log` and the exit code is 1, so a failed run is not silent.
+
+On a Mac the job can be scheduled with launchd (every day at 08:10; if the Mac was asleep, launchd runs the job after it wakes up):
+
+```
+./scripts/install_schedule.sh            # install
+launchctl kickstart -k gui/$(id -u)/com.krakow-air-quality.collect   # run once now, then read logs/collect.log
+./scripts/install_schedule.sh --remove   # remove
+```
+
+- Why launchd and not cron: cron skips a run if the Mac is asleep at that time; launchd catches up.
+- Why not GitHub Actions: the database file is not stored in Git (`*.db` is ignored), and a cloud job would have no database to update.
+- Limits: the Mac has to be on at least sometimes, and the data stays on this computer. macOS may ask for permission to use the Documents folder; if `logs/launchd.err.log` says "Operation not permitted", give the job access in System Settings > Privacy & Security.
+- Missing days are filled by the next run, because every run starts from the newest hour already in the database (at most 92 days back, which is what the API allows).
+
 ## Project structure
 
 | File in `src/` | What it does |
@@ -150,6 +169,7 @@ python3 src/compare_cities.py           # chart and report for the two cities
 | `transform.py` | Raw JSON to a clean table (types, missing values, negatives, duplicates) |
 | `load.py` | Create the SQLite tables and load the data without duplicates |
 | `update.py`, `backfill.py` | Daily incremental update and the first loading of the maximum history |
+| `collect.py` | The daily collection of all three datasets (run by the scheduler); `scripts/` and `scheduling/` hold the launchd job |
 | `quality.py` | Data quality report |
 | `hourly.py`, `patterns.py`, `heatmap.py` | PM2.5 by hour, weekday, month and the hour-month heatmap |
 | `limits.py` | Days above the WHO and EU thresholds |
