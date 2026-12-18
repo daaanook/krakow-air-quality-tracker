@@ -43,3 +43,27 @@ def test_update_city_loads_the_missing_days_and_repeats_safely(monkeypatch):
     assert collect.update_city(conn, "warsaw") == 3
     assert collect.update_city(conn, "warsaw") == 0
     assert requested[0] == ("warsaw", collect.DEFAULT_DAYS) and requested[1][1] <= collect.MAX_DAYS
+
+
+def test_a_failing_step_does_not_stop_the_others():
+    def broken():
+        raise ConnectionError("API is down")
+
+    new_rows, failed = collect.run([("a", lambda: 5), ("b", broken), ("c", lambda: 7)])
+    assert new_rows == {"a": 5, "c": 7}
+    assert failed == ["b"]
+
+
+def test_steps_cover_air_quality_weather_and_every_city():
+    names = [name for name, _ in collect.steps(load.connect(":memory:"))]
+    assert names[:2] == ["air quality (Krakow)", "weather (Krakow)"]
+    assert names[2:] == ["city table: krakow", "city table: warsaw"]
+
+
+def test_main_returns_1_when_something_failed_and_0_when_all_is_well(tmp_path, monkeypatch):
+    monkeypatch.setattr(collect, "DB_PATH", tmp_path / "t.db")
+    monkeypatch.setattr(collect, "LOG_FILE", tmp_path / "collect.log")
+    monkeypatch.setattr(collect, "steps", lambda conn: [("ok", lambda: 1), ("bad", lambda: 1 / 0)])
+    assert collect.main() == 1
+    monkeypatch.setattr(collect, "steps", lambda conn: [("ok", lambda: 1)])
+    assert collect.main() == 0
