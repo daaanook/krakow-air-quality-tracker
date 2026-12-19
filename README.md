@@ -1,10 +1,25 @@
 # Krakow Air Quality Tracker
 
-Work in progress (started November 2026). A Python project that collects air quality and weather data for Krakow, stores it in a SQL database, analyses patterns (time of day, season, weather) and shows the results in a dashboard.
+A Python project that collects hourly air quality and weather data for Krakow and Warsaw, stores it in a SQLite database, analyses patterns (time of day, season, wind, city), tests a simple forecast against a baseline, and shows the results in a Streamlit dashboard. A scheduled job keeps the data up to date.
 
-**Tools:** Python (requests, pandas, matplotlib, Streamlit, scikit-learn), SQL (SQLite), pytest
+**Tools:** Python (requests, pandas, numpy, matplotlib, Streamlit), SQL (SQLite), pytest, launchd (macOS scheduling)
 
-See [PLAN.md](PLAN.md) for the 30-day plan. Findings will be added as the project grows.
+![Dashboard](images/dashboard.png)
+
+*The dashboard on the data until 3 December 2026 (model data, not station measurements).*
+
+## Main results
+
+- **Time of day:** PM2.5 is lowest around 13:00 (11.2 μg/m³) and highest at 21:00 (36.2 μg/m³), more than three times higher.
+- **Season:** the monthly mean of PM2.5 rose from 13.3 (September) to 36.1 μg/m³ (November).
+- **Thresholds:** 57 of 93 days were above the WHO 24-hour guideline for PM2.5 (15 μg/m³).
+- **Wind:** on calm days (under 5 km/h) the mean PM2.5 was 42.4 μg/m³, on windy days (over 10 km/h) 13.4. This is an association, not proof of a cause.
+- **Two cities:** on the same 93 days Warsaw averaged 21.7 μg/m³ and Krakow 26.9; the two series move together (correlation 0.78).
+- **Forecast:** a model with weather did **not clearly beat** the baseline "tomorrow equals today": in a walk-forward test on 42 days the gain was 0.4 μg/m³ MAE with a range that includes 0.
+
+All numbers are model values (CAMS via Open-Meteo) for about three months in autumn. See [Limitations](#limitations).
+
+See [PLAN.md](PLAN.md) for the 30-day plan this project followed.
 
 ## Data
 
@@ -21,7 +36,7 @@ Source: [Open-Meteo Air Quality API](https://open-meteo.com/en/docs/air-quality-
 Attribution: CAMS European air quality forecasts, ENSEMBLE data, via Open-Meteo.
 The API is free for non-commercial use; this is a portfolio project.
 
-## Findings so far
+## Findings
 
 **PM2.5 by hour of the day** (93 days, 21 August to 21 November 2026, hourly model values):
 
@@ -87,7 +102,7 @@ The API is free for non-commercial use; this is a portfolio project.
 | Warsaw | 6.7 | 8.9 | 31 % | 82 % |
 
 - Predicting tomorrow with today's value is wrong by about a third of the average level, and by more in Krakow, where the day-to-day changes are bigger.
-- This is the bar a model has to beat on the same days; the model comes in the next steps. Model data, three months only.
+- This is the bar a model has to beat on the same days (see the next block). Model data, three months only.
 
 **Forecast model vs the baseline** (Krakow, tomorrow's daily mean PM2.5; weather exists only from 10 September to 21 November, so 72 days can be used):
 
@@ -179,7 +194,7 @@ launchctl kickstart -k gui/$(id -u)/com.krakow-air-quality.collect   # run once 
 | `logging_setup.py` | The log format shared by the scripts |
 | `dashboard_data.py` | Read-only database access for the dashboard (the page itself is `dashboard/app.py`) |
 | `forecast.py` | Baseline forecast (tomorrow = today) and its error (MAE, RMSE) |
-| `model.py` | Linear model for tomorrow's PM2.5 from today's PM2.5 and weather, time-ordered train/test split (results are evaluated in the next step) |
+| `model.py` | Linear model for tomorrow's PM2.5 from today's PM2.5 and weather, time-ordered train/test split (results: see Findings) |
 | `evaluate_model.py` | Honest comparison of the models with the baseline: split test, walk-forward test and a bootstrap range of the gain |
 
 SQL queries are in `sql/`, tests in `tests/` (one test file per module), reports in `reports/`, charts in `images/`.
