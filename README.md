@@ -119,6 +119,18 @@ The API is free for non-commercial use; this is a portfolio project.
 - What could change the picture: a longer history (a full year with all seasons), weather forecasts for tomorrow instead of today's weather, and better models. None of this is tested here.
 - Limits: one city, model data, about three months, one heating-season start.
 
+## Limitations
+
+- **Model data, not measurements.** Values are CAMS model output at about 11 km resolution for one point in each city centre, not readings from monitoring stations. They can differ from what a station in a street measures.
+- **Short period.** Air quality covers about three months (2 September to 3 December 2026) and weather 10 September to 21 November. There is no full year, so nothing is said about winter averages, annual limits or year-to-year change.
+- **Partial months.** The first and last months in the monthly table are incomplete and are marked as such.
+- **Association, not cause.** The link between wind and PM2.5, and the difference between the cities, are not tested for causes (heating, traffic, geography).
+- **Small samples.** Some groups have only 11 to 15 days, and neighbouring days are not independent, so differences of a few μg/m³ should not be over-interpreted.
+- **Forecast.** One city, a linear model and a simple walk-forward test; the result "does not clearly beat the baseline" may change with a longer history.
+- **Not a legal assessment.** Comparisons with WHO and EU thresholds use model values; official limits are checked at stations.
+- **Scheduling.** The launchd job needs the Mac to be on at least sometimes and has been written for macOS only.
+- Scripts `worst_days.py`, `heating.py` and `heatmap.py` exist and are tested, but their results are not discussed above.
+
 ## Sources of the thresholds
 
 Thresholds are for 24-hour means in μg/m³. Checked on 25 November 2026.
@@ -199,7 +211,7 @@ launchctl kickstart -k gui/$(id -u)/com.krakow-air-quality.collect   # run once 
 
 SQL queries are in `sql/`, tests in `tests/` (one test file per module), reports in `reports/`, charts in `images/`.
 
-## Dashboard (in progress)
+## Dashboard
 
 ```
 pip install -r requirements.txt
