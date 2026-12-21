@@ -38,25 +38,28 @@ Rule: a commit is made only when something real changed (code, analysis, text, t
 | 17 | Heating season vs the rest of the year, with a permutation test (as in the support tickets project) | `Add heating season comparison` |
 | 18 | Heatmap: hour of day vs month | `Add hour-month heatmap` |
 | 19 ✅ | Add a second city for comparison (for example Warsaw) | `Add second city` |
-| 20 | Comparison chart and findings for the two cities | `Add city comparison` |
-| 21 | Refactor the code, more tests, update the README, journal entry for week 3 | `Refactor and update docs` |
+| 20 ✅ | Comparison chart and findings for the two cities | `Add city comparison` |
+| 21 ✅ | Refactor the code, more tests, update the README, journal entry for week 3 | `Refactor and update docs` |
 
 ## Phase 4: Dashboard and forecast (days 22-28)
 | Day | Task | Example commit message |
 |---|---|---|
-| 22 | Streamlit app skeleton that reads from SQLite | `Add Streamlit skeleton` |
-| 23 | Dashboard: last 24 hours chart and key numbers | `Add last 24h view` |
-| 24 | Dashboard: filters by date range and city | `Add filters` |
-| 25 | Baseline forecast ("tomorrow equals today") and an error metric | `Add baseline forecast` |
-| 26 | Simple model (linear regression or random forest) with weather features and a time-based train/test split | `Add forecast model` |
-| 27 | Compare the model with the baseline, write honest conclusions (it may not win, and that is a valid result) | `Add model evaluation` |
-| 28 | Automate daily data collection (cron on Mac or GitHub Actions), journal entry for week 4 | `Add scheduled collection` |
+| 22 ✅ | Streamlit app skeleton that reads from SQLite | `Add Streamlit skeleton` |
+| 23 ✅ | Dashboard: last 24 hours chart and key numbers | `Add last 24h view` |
+| 24 ✅ | Dashboard: filters by date range and city | `Add filters` |
+| 25 ✅ | Baseline forecast ("tomorrow equals today") and an error metric | `Add baseline forecast` |
+| 26 ✅ | Simple model (linear regression or random forest) with weather features and a time-based train/test split | `Add forecast model` |
+| 27 ✅ | Compare the model with the baseline, write honest conclusions (it may not win, and that is a valid result) | `Add model evaluation` |
+| 28 ✅ | Automate daily data collection (cron on Mac or GitHub Actions), journal entry for week 4 | `Add scheduled collection` |
 
 ## Phase 5: Finish (days 29-30)
 | Day | Task | Example commit message |
 |---|---|---|
-| 29 | README: screenshots of the dashboard, key findings with real numbers, limitations, how to run | `Write final README` |
-| 30 | Final polish, tag release v1.0, add the project to the CV and the learning journal | `Release v1.0` |
+| 29 ✅ | README: screenshots of the dashboard, key findings with real numbers, limitations, how to run | `Write final README` |
+| 30 ✅ | Final polish, tag release v1.0, add the project to the CV and the learning journal | `Release v1.0` |
+
+## Status (21 December 2026)
+Days 19-30 are done and the code is covered by tests. For days 15-18 (SQL views, worst days, heating season, hour-month heatmap) the scripts and tests are written, but their results are not yet written up in the README, so those days are not marked as done.
 
 ## If a day is missed
 Do not skip the task, move it to the next day. A finished project matters more than a perfect streak.
