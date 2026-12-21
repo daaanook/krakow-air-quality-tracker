@@ -4,6 +4,8 @@ A Python project that collects hourly air quality and weather data for Krakow an
 
 **Tools:** Python (requests, pandas, numpy, matplotlib, Streamlit), SQL (SQLite), pytest, launchd (macOS scheduling)
 
+**Version:** v1.0, December 2026 (see [CHANGELOG.md](CHANGELOG.md)).
+
 ![Dashboard](images/dashboard.png)
 
 *The dashboard on the data until 3 December 2026 (model data, not station measurements).*
