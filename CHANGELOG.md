@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Results of the worst days, the heating season and the hour-month heatmap are now written up in the README, with reports and charts.
+- Plan: all 30 days are marked as done.
+
 ## v1.0 (December 2026)
 
 First complete version of the 30-day project.

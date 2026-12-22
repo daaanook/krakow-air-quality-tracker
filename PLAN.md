@@ -33,10 +33,10 @@ Rule: a commit is made only when something real changed (code, analysis, text, t
 ## Phase 3: Deeper analysis with SQL (days 15-21)
 | Day | Task | Example commit message |
 |---|---|---|
-| 15 | SQL views: daily average and 7-day rolling average (window functions) | `Add SQL views with rolling average` |
-| 16 | Ten worst days and the weather on those days | `Add worst days analysis` |
-| 17 | Heating season vs the rest of the year, with a permutation test (as in the support tickets project) | `Add heating season comparison` |
-| 18 | Heatmap: hour of day vs month | `Add hour-month heatmap` |
+| 15 ✅ | SQL views: daily average and 7-day rolling average (window functions) | `Add SQL views with rolling average` |
+| 16 ✅ | Ten worst days and the weather on those days | `Add worst days analysis` |
+| 17 ✅ | Heating season vs the rest of the year, with a permutation test (as in the support tickets project) | `Add heating season comparison` |
+| 18 ✅ | Heatmap: hour of day vs month | `Add hour-month heatmap` |
 | 19 ✅ | Add a second city for comparison (for example Warsaw) | `Add second city` |
 | 20 ✅ | Comparison chart and findings for the two cities | `Add city comparison` |
 | 21 ✅ | Refactor the code, more tests, update the README, journal entry for week 3 | `Refactor and update docs` |
@@ -58,8 +58,8 @@ Rule: a commit is made only when something real changed (code, analysis, text, t
 | 29 ✅ | README: screenshots of the dashboard, key findings with real numbers, limitations, how to run | `Write final README` |
 | 30 ✅ | Final polish, tag release v1.0, add the project to the CV and the learning journal | `Release v1.0` |
 
-## Status (21 December 2026)
-Days 19-30 are done and the code is covered by tests. For days 15-18 (SQL views, worst days, heating season, hour-month heatmap) the scripts and tests are written, but their results are not yet written up in the README, so those days are not marked as done.
+## Status (22 December 2026)
+All 30 days are done. Results of days 15-18 (SQL views, worst days, heating season, heatmap) were added to the README on 22 December.
 
 ## If a day is missed
 Do not skip the task, move it to the next day. A finished project matters more than a perfect streak.
