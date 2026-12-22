@@ -15,6 +15,7 @@ A Python project that collects hourly air quality and weather data for Krakow an
 - **Time of day:** PM2.5 is lowest around 13:00 (11.2 μg/m³) and highest at 21:00 (36.2 μg/m³), more than three times higher.
 - **Season:** the monthly mean of PM2.5 rose from 13.3 (September) to 36.1 μg/m³ (November).
 - **Thresholds:** 57 of 93 days were above the WHO 24-hour guideline for PM2.5 (15 μg/m³).
+- **Heating season (assumed from 15 October):** mean PM2.5 33.0 μg/m³ against 15.7 before. This mixes heating with the season, so it is not proof of a cause.
 - **Wind:** on calm days (under 5 km/h) the mean PM2.5 was 42.4 μg/m³, on windy days (over 10 km/h) 13.4. This is an association, not proof of a cause.
 - **Two cities:** on the same 93 days Warsaw averaged 21.7 μg/m³ and Krakow 26.9; the two series move together (correlation 0.78).
 - **Forecast:** a model with weather did **not clearly beat** the baseline "tomorrow equals today": in a walk-forward test on 42 days the gain was 0.4 μg/m³ MAE with a range that includes 0.
@@ -82,6 +83,32 @@ The API is free for non-commercial use; this is a portfolio project.
 
 ![PM2.5 and weather](images/pm25_vs_weather.png)
 
+**PM2.5 by hour of the day and month** (Krakow, hourly means; August and November are partial months):
+
+- The daily shape is the same in every month: lowest around 13:00-14:00, highest at 21:00-22:00.
+- The evening peak grows with the season: at 21:00 the mean is 11 μg/m³ in August, 20 in September, 44 in October and 61 in November; the evening is about 3 to 3.6 times higher than the afternoon minimum in September, October and November.
+
+![Heatmap of PM2.5 by hour and month](images/heatmap_hour_month.png)
+
+**The ten worst days** (daily mean PM2.5, with the weather of the same day; 72 complete days with weather, average PM2.5 26.5 μg/m³):
+
+- The worst day was 9 November (91.4 μg/m³), followed by 8 November (72.0) and 10 November (61.1). Seven of the ten days are in November and the other three in October; 6 to 10 November are five worst days in a row, which looks like one long smog episode.
+- All ten days had wind below the average of the 72 days (3.6 to 7.1 km/h against 7.7), and seven of ten had humidity above the average (76.9 %).
+- Temperature does not tell one story: six of the days were at 1 to 3 °C, two at about 7.5 °C and two early-October days at about 15 °C.
+- Full table: [reports/worst_days.md](reports/worst_days.md).
+
+**Heating season vs the other days** (93 complete days, 21 August to 21 November; heating season assumed to start on 15 October):
+
+| Group | Days | Mean, μg/m³ | Median, μg/m³ |
+|---|---|---|---|
+| Other days (before 15 October) | 55 | 15.7 | 13.8 |
+| Heating season (from 15 October) | 38 | 33.0 | 28.4 |
+
+- The difference of the means is +17.3 μg/m³ (permutation test, 10,000 shuffles: p = 0.0001).
+- This does **not** show that heating is the cause. The two groups are also late summer against late autumn, so temperature, wind and day length differ as well; neighbouring days are not independent, so the real uncertainty is larger than the p-value suggests; the heating start date is an assumption and the data covers only the first weeks of the season.
+
+![PM2.5 in the heating season and other days](images/heating_vs_rest.png)
+
 **Krakow and Warsaw** (93 days from 2 September to 3 December 2026, days complete in both cities, daily means of PM2.5):
 
 | | Krakow | Warsaw |
@@ -131,7 +158,7 @@ The API is free for non-commercial use; this is a portfolio project.
 - **Forecast.** One city, a linear model and a simple walk-forward test; the result "does not clearly beat the baseline" may change with a longer history.
 - **Not a legal assessment.** Comparisons with WHO and EU thresholds use model values; official limits are checked at stations.
 - **Scheduling.** The launchd job needs the Mac to be on at least sometimes and has been written for macOS only.
-- Scripts `worst_days.py`, `heating.py` and `heatmap.py` exist and are tested, but their results are not discussed above.
+- **Heating season.** The start date (15 October) is an assumption, and the comparison cannot separate heating from the season itself.
 
 ## Sources of the thresholds
 
