@@ -59,3 +59,20 @@ def test_compare_finds_a_clear_weekend_effect():
 def test_compare_finds_nothing_in_a_flat_series():
     result = weekend.compare(make_daily([25.0] * 28), n_permutations=200)
     assert result["raw"]["difference"] == 0 and result["raw"]["p_value"] == 1.0
+
+
+def test_markdown_has_both_checks_and_the_reading_guide():
+    result = weekend.compare(make_daily([25.0, 30.0] * 14), n_permutations=100)
+    text = weekend.to_markdown(result, "2026-11-02", "2026-11-29", 100)
+    assert "Daily mean PM2.5" in text and "Relative to the 7 days" in text and "not independent" in text
+
+
+def test_main_prints_a_hint_when_there_are_too_few_days(tmp_path, monkeypatch, capsys):
+    import load
+    db = tmp_path / "t.db"
+    load.connect(db).close()
+    monkeypatch.setattr(weekend, "DB_PATH", db)
+    monkeypatch.setattr(weekend, "REPORT_PATH", tmp_path / "report.md")
+    weekend.main()
+    assert "Only 0 complete days" in capsys.readouterr().out
+    assert not (tmp_path / "report.md").exists()

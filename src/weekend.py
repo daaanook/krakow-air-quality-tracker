@@ -9,6 +9,7 @@ Run from the project folder (with the virtual environment on):
     python3 src/weekend.py
 """
 import sqlite3
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -17,6 +18,8 @@ from heating import permutation_test
 from hourly import read_pollutant
 from load import DB_PATH
 from patterns import daily_means
+
+REPORT_PATH = Path("reports/weekend.md")
 
 
 def is_weekend(date):
@@ -57,3 +60,49 @@ def compare(daily, n_permutations=10_000):
             "p_value": float(p_value),
         }
     return result
+
+
+def to_markdown(result, first, last, n_permutations):
+    """Report text. The reading of the numbers is in the README."""
+    raw, rel = result["raw"], result["relative"]
+    return "\n".join([
+        "# Weekend vs weekdays (PM2.5)",
+        "",
+        f"Complete days from {first} to {last}. Permutation test with {n_permutations:,} shuffles, two-sided.",
+        "",
+        "| Check | Weekend days | Weekdays | Weekend mean | Weekday mean | Difference | p-value |",
+        "|---|---|---|---|---|---|---|",
+        f"| Daily mean PM2.5, μg/m³ | {raw['weekend_days']} | {raw['weekdays']} | {raw['weekend_mean']:.1f} | "
+        f"{raw['weekday_mean']:.1f} | {raw['difference']:+.1f} | {raw['p_value']:.3f} |",
+        f"| Relative to the 7 days around it (1.00 = same as the week) | {rel['weekend_days']} | {rel['weekdays']} | "
+        f"{rel['weekend_mean']:.2f} | {rel['weekday_mean']:.2f} | {rel['difference']:+.2f} | {rel['p_value']:.3f} |",
+        "",
+        "How to read this:",
+        "",
+        "- A p-value is the share of random relabellings of the days that give a difference at least as large as the real one. "
+        "A large p-value means that the data are compatible with no weekend effect.",
+        "- Neighbouring days are not independent, so the real uncertainty is larger than the p-value suggests.",
+        "- Model data (CAMS) for one point in Krakow, about three months in autumn; Polish holidays are not treated separately.",
+        "",
+    ])
+
+
+def main(n_permutations=10_000):
+    conn = sqlite3.connect(DB_PATH)
+    try:
+        daily = daily_means(read_pollutant(conn, "pm2_5"))
+    finally:
+        conn.close()
+    if len(daily) < 28:
+        print(f"Only {len(daily)} complete days. Run: python3 src/update.py")
+        return
+    result = compare(daily, n_permutations)
+    text = to_markdown(result, daily.index.min().date().isoformat(), daily.index.max().date().isoformat(), n_permutations)
+    REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    REPORT_PATH.write_text(text, encoding="utf-8")
+    print(text)
+    print(f"Report: {REPORT_PATH}")
+
+
+if __name__ == "__main__":
+    main()
