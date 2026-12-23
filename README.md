@@ -16,6 +16,7 @@ A Python project that collects hourly air quality and weather data for Krakow an
 - **Season:** the monthly mean of PM2.5 rose from 13.3 (September) to 36.1 μg/m³ (November).
 - **Thresholds:** 57 of 93 days were above the WHO 24-hour guideline for PM2.5 (15 μg/m³).
 - **Heating season (assumed from 15 October):** mean PM2.5 33.0 μg/m³ against 15.7 before. This mixes heating with the season, so it is not proof of a cause.
+- **Weekdays:** no difference between weekends (22.4 μg/m³) and weekdays (22.9); the data show no weekend effect.
 - **Wind:** on calm days (under 5 km/h) the mean PM2.5 was 42.4 μg/m³, on windy days (over 10 km/h) 13.4. This is an association, not proof of a cause.
 - **Two cities:** on the same 93 days Warsaw averaged 21.7 μg/m³ and Krakow 26.9; the two series move together (correlation 0.78).
 - **Forecast:** a model with weather did **not clearly beat** the baseline "tomorrow equals today": in a walk-forward test on 42 days the gain was 0.4 μg/m³ MAE with a range that includes 0.
@@ -55,6 +56,18 @@ The API is free for non-commercial use; this is a portfolio project.
 - August (9.0, only 11 of 31 days) and November (21 of 30 days) are partial months, so the September-October comparison is the most reliable.
 
 ![PM2.5 by month](images/pm25_by_month.png)
+
+**PM2.5 by day of the week, and weekends vs weekdays** (93 complete days, 21 August to 21 November; 13 or 14 days for each weekday):
+
+| Mon | Tue | Wed | Thu | Fri | Sat | Sun |
+|---|---|---|---|---|---|---|
+| 25.9 | 23.7 | 22.2 | 24.5 | 18.6 | 20.7 | 24.2 |
+
+- Weekend days average 22.4 μg/m³ and weekdays 22.9 (difference -0.5, permutation test p = 0.89). Dividing every day by the mean of the 7 days around it, to remove the strong rise from summer to autumn, gives 0.98 against 0.99 (p = 0.81). **These data show no weekend effect.**
+- The weekday means differ by up to 7 μg/m³ (Monday highest, Friday lowest), but each rests on 13 or 14 days in a period with a strong seasonal rise, so this should not be read as a weekly pattern.
+- Limits: model data, one point, about three months; Polish public holidays are not treated separately; neighbouring days are not independent. Report: [reports/weekend.md](reports/weekend.md).
+
+![PM2.5 by day of the week](images/pm25_by_weekday.png)
 
 **Days above the WHO guideline and EU limits** (93 complete days, daily means):
 
@@ -228,6 +241,7 @@ launchctl kickstart -k gui/$(id -u)/com.krakow-air-quality.collect   # run once 
 | `collect.py` | The daily collection of all three datasets (run by the scheduler); `scripts/` and `scheduling/` hold the launchd job |
 | `quality.py` | Data quality report |
 | `hourly.py`, `patterns.py`, `heatmap.py` | PM2.5 by hour, weekday, month and the hour-month heatmap |
+| `weekend.py` | Weekend vs weekdays: raw and relative to the surrounding week, with a permutation test |
 | `limits.py` | Days above the WHO and EU thresholds |
 | `weather_corr.py`, `worst_days.py`, `heating.py` | Weather, the worst days and the heating season |
 | `views.py` | SQL views (daily average, 7-day rolling average) |
