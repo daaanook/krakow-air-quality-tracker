@@ -267,6 +267,8 @@ with the WHO 24-hour guideline. "Last" means the newest hours in the database, n
 refresh the data with `python3 src/cities.py --past-days 7`. Below it, the sidebar filters (cities to compare and a date range) control a chart and a table of daily means;
 only complete days (24 hourly values) are used.
 
+At the bottom there is a heatmap of the mean value for every hour of the day and every month for the selected city and pollutant (the same picture as `images/heatmap_hour_month.png`, but for any city and pollutant). The first and last months are partial, so the number of days is written under each month name.
+
 ## Database
 
 SQLite file `data/air_quality.db` (not stored in the repository, created on the first run):

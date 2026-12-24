@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Dashboard: new hour-of-day by month heatmap for the selected city and pollutant (`hour_month_table` in `src/dashboard_data.py`), with tests.
 - Results of the worst days, the heating season and the hour-month heatmap are now written up in the README, with reports and charts.
 - Plan: all 30 days are marked as done.
 - New analysis: weekend vs weekdays (`src/weekend.py`, `reports/weekend.md`); no weekend effect found in these data.
