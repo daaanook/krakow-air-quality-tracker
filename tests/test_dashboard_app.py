@@ -104,3 +104,17 @@ def test_deselecting_all_cities_shows_a_hint(tmp_path, monkeypatch):
     app.sidebar.multiselect[0].set_value([]).run()
     assert not app.exception
     assert any("No complete days" in i.value for i in app.info)
+
+
+def test_page_has_the_hour_month_heatmap_section(tmp_path, monkeypatch):
+    app = run_app(monkeypatch, two_city_db(tmp_path))
+    assert not app.exception
+    assert any("by hour of the day and month" in h.value for h in app.subheader)
+    assert not any("No PM2.5 values" in i.value for i in app.info)
+
+
+def test_heatmap_section_shows_a_hint_for_a_pollutant_without_data(tmp_path, monkeypatch):
+    app = run_app(monkeypatch, two_city_db(tmp_path))          # the test database has only pm2_5
+    app.sidebar.radio[0].set_value("pm10").run()
+    assert not app.exception
+    assert any("No PM10 values" in i.value for i in app.info)

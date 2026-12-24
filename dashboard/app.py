@@ -16,8 +16,8 @@ import streamlit as st  # noqa: E402
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from dashboard_data import (  # noqa: E402
-    DB_FILE, POLLUTANTS, WHO_24H, coverage, daily_means, date_bounds, key_numbers, last_hours, list_cities,
-    open_readonly,
+    DB_FILE, POLLUTANTS, WHO_24H, coverage, daily_means, date_bounds, hour_month_table, key_numbers, last_hours,
+    list_cities, open_readonly,
 )
 
 st.set_page_config(page_title="Air quality: Krakow and Warsaw", layout="wide")
@@ -99,6 +99,30 @@ else:
         summary.index = summary.index.str.capitalize()
         st.dataframe(summary.rename(columns={"days": "Complete days", "mean": "Mean, μg/m³", "highest": "Highest day, μg/m³"}))
         st.caption("Only complete days (24 hourly values) are used. Model data, not station measurements.")
+
+st.subheader(f"{name} in {city.capitalize()} by hour of the day and month")
+month_table, month_days = hour_month_table(conn, city, pollutant)
+if month_table.empty:
+    st.info(f"No {name} values for {city.capitalize()} yet.")
+else:
+    fig, ax = plt.subplots(figsize=(10, 7))
+    image = ax.imshow(month_table.to_numpy(dtype=float), aspect="auto", cmap="YlOrRd")
+    ax.set_yticks(range(24), [f"{h:02d}:00" for h in range(24)])
+    ax.set_xticks(range(len(month_table.columns)),
+                  [f"{m}\n({int(d)} days)" for m, d in zip(month_table.columns, month_days)])
+    top = float(month_table.max().max())
+    for y in range(24):
+        for x in range(len(month_table.columns)):
+            value = month_table.iloc[y, x]
+            if value == value:       # skip empty cells (NaN)
+                ax.text(x, y, f"{value:.0f}", ha="center", va="center", fontsize=8,
+                        color="white" if value > 0.6 * top else "black")
+    fig.colorbar(image, ax=ax, label=f"{name}, μg/m³ (mean)")
+    ax.set_ylabel("Hour of the day (local time)")
+    fig.tight_layout()
+    st.pyplot(fig)
+    plt.close(fig)
+    st.caption("The first and last months are partial: the number of days is under the month name.")
 
 st.subheader(f"What the database holds for {city.capitalize()}")
 table = coverage(conn)
