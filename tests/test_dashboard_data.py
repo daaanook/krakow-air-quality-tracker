@@ -151,3 +151,24 @@ def test_daily_means_without_cities_is_empty(tmp_path):
     fill_days(db, [("krakow", "2026-11-01", 10, 24)])
     df = dd.daily_means(dd.open_readonly(db), [], "pm2_5", datetime.date(2026, 11, 1), datetime.date(2026, 11, 1))
     assert df.empty
+
+
+def test_hour_month_table_averages_each_hour_of_each_month(tmp_path):
+    db = tmp_path / "t.db"
+    make_db(db, [
+        ("krakow", "2026-10-01 05:00:00", "pm2_5", 10), ("krakow", "2026-10-02 05:00:00", "pm2_5", 20),
+        ("krakow", "2026-11-01 05:00:00", "pm2_5", 40), ("krakow", "2026-11-01 23:00:00", "pm2_5", 60),
+        ("warsaw", "2026-10-01 05:00:00", "pm2_5", 999),
+    ])
+    table, days = dd.hour_month_table(dd.open_readonly(db), "krakow", "pm2_5")
+    assert list(table.index) == list(range(24)) and list(table.columns) == ["2026-10", "2026-11"]
+    assert table.loc[5, "2026-10"] == 15.0 and table.loc[5, "2026-11"] == 40.0
+    assert table.loc[23, "2026-11"] == 60.0 and pd.isna(table.loc[23, "2026-10"])
+    assert list(days) == [2, 1]
+
+
+def test_hour_month_table_of_a_city_without_data_is_empty(tmp_path):
+    db = tmp_path / "t.db"
+    make_db(db, [("krakow", "2026-10-01 05:00:00", "pm2_5", 10)])
+    table, days = dd.hour_month_table(dd.open_readonly(db), "gdansk", "pm2_5")
+    assert table.empty and days.empty

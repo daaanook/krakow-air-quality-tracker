@@ -104,3 +104,27 @@ def daily_means(conn, cities, pollutant, start, end):
     df = pd.DataFrame(rows, columns=columns)
     df["day"] = pd.to_datetime(df["day"])
     return df
+
+
+def hour_month_table(conn, city, pollutant):
+    """Mean value for every hour of the day (rows 0-23) and calendar month (columns 'YYYY-MM') of one city.
+
+    Returns (table, days): `days` is the number of days with data in each month, shown under the month name
+    because the first and last months are partial. Both are empty if the city has no data.
+    """
+    rows = conn.execute(
+        "SELECT strftime('%Y-%m', time), CAST(strftime('%H', time) AS INTEGER), AVG(value) "
+        "FROM city_air_quality WHERE city = ? AND pollutant = ? GROUP BY 1, 2",
+        (city, pollutant),
+    ).fetchall()
+    day_rows = conn.execute(
+        "SELECT strftime('%Y-%m', time), COUNT(DISTINCT date(time)) FROM city_air_quality "
+        "WHERE city = ? AND pollutant = ? GROUP BY 1",
+        (city, pollutant),
+    ).fetchall()
+    if not rows:
+        return pd.DataFrame(), pd.Series(dtype=int)
+    df = pd.DataFrame(rows, columns=["month", "hour", "value"])
+    table = df.pivot(index="hour", columns="month", values="value").reindex(range(24))
+    days = pd.Series(dict(day_rows)).reindex(table.columns)
+    return table, days
