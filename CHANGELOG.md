@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Tests can no longer use the network: `tests/conftest.py` blocks connections, so the whole suite runs offline and does not need the database.
 - Dashboard: new hour-of-day by month heatmap for the selected city and pollutant (`hour_month_table` in `src/dashboard_data.py`), with tests.
 - Results of the worst days, the heating season and the hour-month heatmap are now written up in the README, with reports and charts.
 - Plan: all 30 days are marked as done.
